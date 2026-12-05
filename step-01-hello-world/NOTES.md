@@ -1,6 +1,6 @@
 # Step 01 Notes: Hello World MCP Server
 
-**Live MCP URL:** `https://learn-mcp-step-01.<your-subdomain>.workers.dev/mcp` ← replace after deploying
+**Live MCP URL:** https://learn-mcp-step-01.tahirbaba.workers.dev/mcp
 
 ## What I built
 
@@ -63,4 +63,11 @@ The MCP URL is that address plus `/mcp`. Put it at the top of this file.
 - **claude.ai / Claude Desktop:** **Settings → Connectors → Add custom connector**, give it a name (Stockroom Step 01), paste the `/mcp` URL and add it. In a new chat, turn the connector on and ask: *"Use the Stockroom connector to greet Ayesha."*
 - **ChatGPT:** in **ChatGPT Plugins** (formerly developer mode), add a custom MCP server with the same URL and no authentication. In a new chat, enable it and ask: *"Greet Bilal using the Stockroom tool."*
 
-Save the screenshots in this folder as `claude.png` and `chatgpt.png`, showing the model calling `greet`.
+## Tested in clients
+
+| Client | Prompt | Result | Screenshot |
+| --- | --- | --- | --- |
+| claude.ai (custom connector) | "Use the Stockroom connector to greet Ayesha" | Claude called `greet` (title "Greet someone") with `{"name": "Ayesha"}` and got "Hello, Ayesha! Welcome to Stockroom." | [`claude.png`](claude.png) |
+| ChatGPT (custom MCP server in Plugins, no authentication) | "Greet Bilal using the Stockroom tool" | ChatGPT called the Stockroom tool ("Greeted Bilal") and replied with the greeting | [`chatgpt.png`](chatgpt.png) |
+
+Also checked: `npm test` passes on Windows (3 of 3), and the Worker URL shows the landing text.
