@@ -34,7 +34,15 @@ Both are read-only (`readOnlyHint: true`), return structured content with a shor
 
 ## In my own words
 
-<!-- TODO (Tahir): write 3 to 5 sentences yourself, not with AI: what an MCP server is, why the server is built per request, and one thing you would change. Graders mark NOTES.md on your own words. -->
+What is an MCP Server?
+An MCP (Model Context Protocol) Server connects AI models like Claude and ChatGPT with external tools, databases, and applications.
+It allows AI to do more than just answer questions; it can also perform real-world tasks such as fetching data, sending emails, and managing business operations.
+
+Why is a new server created for every request?
+In this project, a new MCP server is intentionally created for every request to ensure each request has its own isolated state. This prevents users' data from mixing when multiple requests overlap.
+
+What is one thing you would change?
+I would add a new tool called check_stock so the AI can check real-time product availability and stock levels.
 
 ## How to run it
 
