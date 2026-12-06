@@ -78,7 +78,7 @@ npm run dev          # local server at http://localhost:8787/mcp
    ```bash
    npx wrangler kv namespace create NOTES
    ```
-2. Copy the `id` it prints into `wrangler.jsonc`, in place of `REPLACE_WITH_YOUR_KV_NAMESPACE_ID`. A namespace ID is not a secret, so it is safe to commit.
+2. Copy the `id` it prints into `wrangler.jsonc` (already done for this fork). A namespace ID is not a secret, so it is safe to commit. If Wrangler offers to add the binding for you, answer no: the binding is already in the file.
 3. Deploy:
    ```bash
    npm run deploy

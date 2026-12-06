@@ -11,9 +11,9 @@
     {
       // The notes live in Workers KV, not in the Worker's memory (see NOTES.md).
       "binding": "NOTES",
-      // Create the namespace with: npx wrangler kv namespace create NOTES
-      // then paste the id it prints here. An id is not a secret, so it is safe to commit.
-      "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+      // Created with: npx wrangler kv namespace create NOTES
+      // An id is not a secret, so it is safe to commit. Local dev and tests use a local copy.
+      "id": "eb476854c33c42ea909cb0ee4c6e7199"
     }
   ]
 }
