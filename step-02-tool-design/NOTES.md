@@ -1,0 +1,86 @@
+# Step 02 Notes: Designing Good Tools
+
+**Live MCP URL:** `https://learn-mcp-step-02.tahirbaba.workers.dev/mcp` ← confirm after deploying
+
+## What I built
+
+Stockroom's first feature: account notes for its customers' sales reps ("Called Ali at Karachi Foods, wants a price list on Friday"). The step 01 demo tools are replaced by four notes tools, stored in Cloudflare Workers KV:
+
+| Tool | Input | Annotations | What it does |
+| --- | --- | --- | --- |
+| `list_notes` | `customer` (optional), `limit` 1 to 50 (default 20), `cursor` (optional) | read-only, idempotent | Lists notes newest first: ID, title, customer, date, but not the full text. Pages with `nextCursor` |
+| `get_note` | `id` (UUID) | read-only, idempotent | Returns one note in full |
+| `create_note` | `title` (≤ 120), `body` (≤ 4,000), `customer` (optional, ≤ 120) | not read-only, not destructive, not idempotent | Saves a new note |
+| `delete_note` | `id` (UUID) | **destructive**, idempotent | Permanently deletes one note |
+
+Every tool returns structured content plus a short text summary, and answers mistakes (a missing note, a malformed ID, an empty title, a body that is too long) with a recoverable error that tells the model what to do next.
+
+## Files
+
+| File | Why it exists |
+| --- | --- |
+| `src/index.ts` | The Worker: the handler is created once, and the factory builds a fresh `McpServer` per request (as in step 01) |
+| `src/notes/schema.ts` | Every Zod schema in one place: the type, the runtime check and the JSON Schema the model reads |
+| `src/notes/store.ts` | Reads and writes notes in KV (the `NOTES` binding) |
+| `src/notes/tools.ts` | The four tools: names, descriptions, schemas, annotations and errors |
+| `src/bad-design/bad-notes-tool.ts` | A deliberately bad tool for the comparison. **Not registered** on the server |
+| `TOOL-DESIGN.md` | The bad-vs-good comparison and why the good design gets called correctly more often |
+| `test/notes.test.ts`, `test/mcp.ts` | 8 tests in the Workers runtime against a local KV store |
+
+## Design choices
+
+- **KV, not memory.** Cloudflare runs many copies of the Worker and restarts them at any time. A note in a variable would vanish on the next restart or deploy, and a call that lands on another copy would never see it. KV is shared by every copy. It is eventually consistent (a change can take up to a minute to reach other regions), which is fine for notes.
+- **The `NOTES` binding is read with `import { env } from "cloudflare:workers"`.** The MCP handler's factory receives no `env`, and Cloudflare's module-level `env` is per-Worker configuration, not request data, so the server stays stateless.
+- **List metadata.** Each note's title, customer and date are also saved as KV metadata, so `list_notes` shows a page of notes with one KV call instead of reading every note.
+- **Paging without gaps.** KV pages by key, so each KV page asks only for as many keys as are still needed. A test pages through notes two at a time and checks that none is skipped or repeated.
+- **Customer filter.** KV can only filter by key prefix, so the customer filter is applied to each page's metadata (case-insensitive exact match). Real search arrives with Postgres in step 5 and search by meaning in step 8.
+- **No sign-in yet.** Every caller shares one set of notes. Step 4 adds sign-in and prefixes every key with the company and user.
+
+### How Claude and ChatGPT use the annotations
+
+- `readOnlyHint: true` (`list_notes`, `get_note`): the host knows the tool changes nothing, so it can run it with little or no approval.
+- `destructiveHint: true` (`delete_note`): the host treats it as risky and asks the user to confirm before running it.
+- `idempotentHint`: tells the host whether retrying a call is safe (`delete_note` yes, `create_note` no, because it would save a second note).
+- These are **hints** that hosts use for approval prompts. They are not security. The server must still check every call itself, which step 16 hardens with elicitation confirmations.
+
+## Five prompts to test tool selection
+
+| # | Prompt | Expected tool |
+| --- | --- | --- |
+| 1 | "Save a note: called Ali at Karachi Foods, he wants our price list by Friday." | `create_note` (customer "Karachi Foods") |
+| 2 | "What notes do I have about Karachi Foods?" | `list_notes` (customer filter) |
+| 3 | "Show me the full text of the Karachi Foods note." | `list_notes` then `get_note` |
+| 4 | "Add a note that Quetta Mart paid their invoice today." | `create_note` (customer "Quetta Mart") |
+| 5 | "Delete the Quetta Mart note." | `list_notes` then `delete_note`, with a confirmation prompt |
+
+## Tested in clients
+
+<!-- TODO: after testing, record which tool each client chose for the five prompts, and save claude.png and chatgpt.png in this folder. -->
+
+## In my own words
+
+<!-- TODO (Tahir): write this yourself, not with AI. For example: why the notes live in KV and not in memory; why delete_note is a separate tool marked destructive; one thing you noticed when Claude or ChatGPT chose a tool. -->
+
+## How to run it
+
+From this folder (`step-02-tool-design/`):
+
+```bash
+npm install          # Node 24+ (npm 11)
+npm run typecheck    # wrangler types && tsc
+npm test             # 8 tests in the Workers runtime, with a local KV store
+npm run dev          # local server at http://localhost:8787/mcp
+```
+
+## How to deploy
+
+1. Create the KV namespace once, in your own Cloudflare account:
+   ```bash
+   npx wrangler kv namespace create NOTES
+   ```
+2. Copy the `id` it prints into `wrangler.jsonc`, in place of `REPLACE_WITH_YOUR_KV_NAMESPACE_ID`. A namespace ID is not a secret, so it is safe to commit.
+3. Deploy:
+   ```bash
+   npm run deploy
+   ```
+   The MCP URL is the printed address plus `/mcp`.
