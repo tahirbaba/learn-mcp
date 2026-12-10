@@ -6,7 +6,7 @@
 **Hackathon:** Pakistan's first FDE Hackathon (`docs/fde-hackathon.md`). Submissions close **Sunday 13 December 2026, 11:59 PM PKT**. Form: https://forms.gle/u1m8F7UjDJxk3J9M6
 **Target:** steps 1 to 10 (the "Professional" level) at high quality, then further if time allows. Milestone steps 4, 8 and 10 need a recorded **project defence** video by the learner.
 
-_Last updated: 6 December 2026._
+_Last updated: 10 December 2026._
 
 ## Status
 
@@ -14,20 +14,20 @@ _Last updated: 6 December 2026._
 | --- | --- | --- | --- | --- |
 | 00 Readiness check | ⬜ Not done | — | — | Self-check, not graded. The learner does it themselves |
 | 01 Hello world | ✅ Done | https://learn-mcp-step-01.tahirbaba.workers.dev/mcp | `step-01-done` (fc0b641) | Works in Claude and ChatGPT; screenshots and own-words section committed |
-| 02 Tool design | 🟡 Code merged, not deployed yet | https://learn-mcp-step-02.tahirbaba.workers.dev/mcp (expected) | — | See "Step 02: what is left" |
+| 02 Tool design | 🟡 Deployed; Claude tested ✅; ChatGPT retest needed | https://learn-mcp-step-02.tahirbaba.workers.dev/mcp | — | See "Step 02: what is left" |
 | 03 to 21 | ⬜ Not started | — | — | Next: step 03, resources and prompts |
 
 Form submission: ⬜ not submitted yet. Submit after step 02 (fork URL, last step completed, that step's live URL). The answer can be edited until the deadline.
 
 ### Step 02: what is left
 
-1. Merge PR #4 (`step-02-kv-id`): it puts the KV namespace id `eb476854c33c42ea909cb0ee4c6e7199` (binding `NOTES`) into `step-02-tool-design/wrangler.jsonc`. Before pulling, the learner runs `git checkout -- wrangler.jsonc` in `step-02-tool-design/`, because Wrangler's "add it on your behalf" prompt edited the local file.
-2. `git pull`, then `npm run deploy` in `step-02-tool-design/`.
-3. In claude.ai, remove the "Stockroom Step 01" connector first (the Free plan allows one custom connector; the step 01 server stays live), then add the step 02 `/mcp` URL. In ChatGPT: Plugins → Add → custom MCP server, Authentication "No authentication".
-4. Try the five prompts in `step-02-tool-design/NOTES.md`. The delete prompt should ask for confirmation.
-5. Save `claude.png` and `chatgpt.png` in `step-02-tool-design/`, fill in "Tested in clients" in its `NOTES.md`, and confirm the live URL at the top.
-6. The learner writes **"In my own words"** themselves (see "Rules we follow").
-7. Tag `step-02-done` (GitHub website: Releases → Create a new release → new tag `step-02-done` on `main` → Publish).
+1. ✅ PR #4 merged (KV id `eb476854c33c42ea909cb0ee4c6e7199`), fork synced with upstream, deployed.
+2. ✅ Claude: all five prompts chose the right tool; cropped screenshots `claude.png` and `claude-2.png` committed (branch `step-02-finish`).
+3. ⬜ **ChatGPT retest.** The first try did not call the server: ChatGPT used its own Memory ("Memory updated"). Start a new chat, select the "Stockroom Step 02" connector (the chip must show above the message, as in step 01), and rerun the five prompts. Save `chatgpt.png`.
+4. ⬜ The learner writes **"In my own words"** in `step-02-tool-design/NOTES.md`.
+5. ⬜ Tag `step-02-done` (GitHub: Releases → Create a new release → new tag on `main` → Publish), then update the form to last step `2`.
+
+Note: the upstream repo now has `RANKING.md` (grades out of 1000; joining the ranking needs all 21 steps) and optional exam-prep steps 22 to 24, which the hackathon does not judge.
 
 ## How we work
 
