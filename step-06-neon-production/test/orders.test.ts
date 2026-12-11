@@ -60,6 +60,14 @@ describe.skipIf(!hasTestDb)("list_orders, get_sales_summary and create_order", (
       expect(tea.summary.matching_orders).toBeLessThan(180);
     });
 
+    it("puts the cursor in the text too, for clients that show the model only the text", async () => {
+      const first = await callTool("list_orders", { limit: 5 }, token);
+      const cursor = (first.structuredContent as Page).next_cursor!;
+      expect(first.content[0].text).toContain(`cursor: "${cursor}"`);
+      const last = await callTool("list_orders", { from: "2025-01-01", to: "2025-01-10" }, token);
+      expect(last.content[0].text).toMatch(/This is the last page\.$/);
+    });
+
     it("gives clear, recoverable errors for a bad cursor or date range", async () => {
       const badCursor = await callTool("list_orders", { cursor: "not-a-cursor" }, token);
       expect(badCursor.isError).toBe(true);
@@ -79,6 +87,13 @@ describe.skipIf(!hasTestDb)("list_orders, get_sales_summary and create_order", (
 
       const byProduct = (await callTool("get_sales_summary", { group_by: "product", limit: 3 }, token)).structuredContent as { rows: { product: string }[] };
       expect(byProduct.rows).toHaveLength(3);
+
+      // Every row is in the text as well, not only in structuredContent.
+      const allProducts = await callTool("get_sales_summary", { group_by: "product", limit: 50 }, token);
+      const rows = (allProducts.structuredContent as { rows: { product: string }[] }).rows;
+      expect(rows.length).toBeGreaterThan(12);
+      for (const row of rows) expect(allProducts.content[0].text).toContain(row.product);
+      expect(allProducts.content[0].text).not.toMatch(/more \(see structured content\)/);
       const byCustomer = (await callTool("get_sales_summary", { group_by: "customer", limit: 3 }, token)).structuredContent as { rows: { customer: string }[] };
       expect(byCustomer.rows).toHaveLength(3);
     });
