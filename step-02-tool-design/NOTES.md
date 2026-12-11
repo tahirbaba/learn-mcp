@@ -80,10 +80,6 @@ Claude picked the right tool for all five prompts. Afterwards `list_notes` on th
 
 **Lesson:** in ChatGPT, select the connector in a new chat and check that a tool call is shown, or it may answer from Memory and never touch the server.
 
-## In my own words
-
-<!-- TODO (Tahir): write this yourself, not with AI. For example: why the notes live in KV and not in memory; why delete_note is a separate tool marked destructive; one thing you noticed when Claude or ChatGPT chose a tool. -->
-
 ## How to run it
 
 From this folder (`step-02-tool-design/`):
@@ -107,3 +103,9 @@ npm run dev          # local server at http://localhost:8787/mcp
    npm run deploy
    ```
    The MCP URL is the printed address plus `/mcp`.
+
+## Reflection
+
+- **What I learned:** A note-saving tool is defined by its fields. In Step 2, `create_note` had only three: a title, a body and an optional customer. Claude worked out from my short sentence ("Call with Ali at Karachi Foods, wants price list Friday") which parts were the title, the body and the customer. I didn't have to fill in any form.
+- **What was hard and how I got past it:** I asked for the note to be tagged "follow-up", but the Step 2 tool had no tags field, so that tool couldn't save the tag at all. The fix was the Step 3 tool, which does have tags. This showed me that an agent can only do what its tools allow, so missing features have to be added to the tool itself.
+- **What I will learn next on my own:** How to design a tool's input fields before building it, so that common requests like tags, dates or priority already have a place to go.

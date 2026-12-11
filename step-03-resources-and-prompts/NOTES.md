@@ -94,8 +94,6 @@ Deployed on 2026-12-11 with its own KV namespace (`learn-mcp-step-03-notes`).
 
 ## Reflection
 
-TODO (write these three lines yourself, in your own words):
-
-- What I learned:
-- What was hard and how I got past it:
-- What I will learn next on my own:
+- **What I learned:** Step 3 added a `tags` field, which has to be lowercase single words like `follow-up` or `pricing`, and a tag filter on `list_notes`, which already paged through results with a `nextCursor`; `get_note` still reads one note in full. With the summary prompt, Claude listed my follow-up notes, read each one, grouped them by customer and cited every point with the note's title. I also learned that note text is data, not instructions: if a note tells the agent to do something, the agent should report it and not act on it.
+- **What was hard and how I got past it:** Two things were tricky. First, when I asked for "any 2 notes", made-up notes would have put false records in my account. Claude made the 2 notes from my real Ali call instead (preparing the price list and confirming he received it). Second, "Friday" was ambiguous because the day I saved the note was itself a Friday. The summary listed this as an open question instead of guessing.
+- **What I will learn next on my own:** How to add a real due date to notes, so that "most urgent" can be sorted by date instead of being judged from the text.
