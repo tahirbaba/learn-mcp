@@ -71,11 +71,14 @@ Screenshots: [`claude.png`](claude.png) (prompts 1 to 4) and [`claude-2.png`](cl
 
 Claude picked the right tool for all five prompts. Afterwards `list_notes` on the live server returned only the Karachi Foods note, confirming that the create and delete calls reached KV. On prompt 5 no confirmation prompt is visible in the screenshot: the `destructiveHint` is a hint, and whether Claude asks first depends on the connector's tool-permission setting in the client.
 
-### ChatGPT
+### ChatGPT (custom MCP server)
 
-<!-- TODO: retest in a new chat with the "Stockroom Step 02" connector selected. The first attempt did not call the server: ChatGPT answered from its own Memory ("Memory updated"), and the live server gained no notes. -->
+| What I tried | What happened | Result |
+| --- | --- | --- |
+| The five prompts, without selecting the connector | ChatGPT answered from its own Memory ("Memory updated"); the live server gained no notes. | ❌ Not a server test |
+| New chat, **Stockroom Step 02** selected: "Use the Stockroom Step 02 list_notes tool to list my notes." | ChatGPT called `list_notes` ("Successfully retrieved") and showed the one note on the server, "Call with Ali: price list" (Karachi Foods), with its ID. | ✅ (`chatgpt.png`, `chatgpt-2.png`) |
 
-Save the screenshot as `chatgpt.png`.
+**Lesson:** in ChatGPT, select the connector in a new chat and check that a tool call is shown, or it may answer from Memory and never touch the server.
 
 ## In my own words
 
