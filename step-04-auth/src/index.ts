@@ -1,58 +1,103 @@
 /**
- * Step 03: Stockroom's account-notes MCP server, now with all three MCP primitives.
+ * Step 04: Stockroom's notes MCP server, now behind sign-in.
  *
- * - Tools (chosen by the model): list_notes, get_note, create_note, delete_note.
- * - Resources (chosen by the user or app): each note as note://{id}.
- * - Prompts (chosen by the user): summarize_notes.
+ * Routes:
+ * - /mcp                    The MCP server. Needs a valid access token (else 401 with
+ *                           discovery info, so the client starts the sign-in).
+ * - /.well-known/...        OAuth discovery documents (served by Better Auth).
+ * - /api/auth/...           Better Auth: sign-in, OAuth authorize/token, JWKS.
+ * - /login, /select-company, /consent   The sign-in pages.
  *
- * Same shape as steps 01 and 02:
- * - The handler is created ONCE, when the Worker starts (module level).
- * - The factory runs on EVERY request and builds a fresh McpServer.
- *
- * The notes themselves live in Workers KV (the NOTES binding), never in memory.
+ * Same shape as before: the MCP handler is created once at module level, and the
+ * factory builds a fresh McpServer for every request, now for one verified identity.
  */
-import { createMcpHandler } from "agents/mcp/server";
+import { requireMcpAuth } from "@better-auth/mcp";
 import { McpServer } from "@modelcontextprotocol/server";
+import type { McpRequestContext } from "@modelcontextprotocol/server";
+import { createMcpHandler } from "agents/mcp/server";
+import { auth, ISSUER, MCP_RESOURCE } from "./auth/auth";
+import { type Identity, resolveIdentity } from "./auth/identity";
+import { consentPage, loginPage, selectCompanyPage } from "./auth/pages";
+import { registerCompanyTools } from "./company/tools";
 import { registerNotesPrompts } from "./notes/prompts";
 import { registerNotesResources } from "./notes/resources";
 import { registerNotesTools } from "./notes/tools";
 
-/** Builds a brand-new MCP server for one request. Called by the handler, never cached. */
-export function buildServer(): McpServer {
-  const server = new McpServer({
-    name: "stockroom-notes",
-    title: "Stockroom Notes",
-    version: "3.0.0",
-  });
+/**
+ * Builds a brand-new MCP server for one request and one identity. The identity
+ * arrives through the SDK's authInfo, which only /mcp's auth check below sets.
+ */
+export function buildServer(ctx: McpRequestContext): McpServer {
+  const identity = ctx.authInfo?.extra?.identity as Identity | undefined;
+  // Defence in depth: /mcp never reaches here without an identity.
+  if (!identity) throw new Error("No verified identity for this MCP request.");
 
-  // When a note is created or deleted, the list of note resources changes. notify sends
-  // notifications/resources/list_changed to every client holding a subscriptions/listen
-  // stream open on THIS handler (this Worker instance). See NOTES.md for why that is enough here.
-  registerNotesTools(server, () => mcpHandler.notify.resourcesChanged());
-  registerNotesResources(server);
+  const server = new McpServer({ name: "stockroom-notes", title: "Stockroom Notes", version: "4.0.0" });
+  const owner = { orgId: identity.orgId, userId: identity.userId };
+  registerNotesTools(server, owner);
+  registerNotesResources(server, owner);
   registerNotesPrompts(server);
-
+  registerCompanyTools(server, identity);
   return server;
 }
 
 // Created once at module level. It holds no request data: only the factory and options.
 const mcpHandler = createMcpHandler(buildServer, { route: "/mcp" });
 
-export default {
-  async fetch(request, env, ctx): Promise<Response> {
-    const url = new URL(request.url);
-
-    if (url.pathname === "/mcp") {
-      return mcpHandler(request, env, ctx);
-    }
-
-    if (url.pathname === "/") {
-      return new Response(
-        "Stockroom MCP server (step 03: notes as tools, resources and a prompt). Connect your MCP client to /mcp.\n",
-        { headers: { "content-type": "text/plain; charset=utf-8" } },
+/**
+ * /mcp: Better Auth verifies the bearer token (signature, issuer, audience = this
+ * server's /mcp URL, expiry). Then we look up the user's CURRENT membership and role.
+ */
+const protectedMcp = requireMcpAuth(
+  auth,
+  async (request, claims) => {
+    const identity = await resolveIdentity(claims);
+    if (!identity) {
+      return Response.json(
+        {
+          jsonrpc: "2.0",
+          id: null,
+          error: {
+            code: -32001,
+            message:
+              "Forbidden: you are not a member of the company this connection was made for. Reconnect the server to choose a company you belong to.",
+          },
+        },
+        { status: 403 },
       );
     }
+    return mcpHandler.fetch(request, {
+      authInfo: {
+        token: "verified", // the raw token isn't needed downstream, so it isn't passed on
+        clientId: identity.clientId,
+        scopes: typeof claims.scope === "string" ? claims.scope.split(" ") : [],
+        expiresAt: typeof claims.exp === "number" ? claims.exp : undefined,
+        resource: new URL(MCP_RESOURCE),
+        extra: { identity },
+      },
+    });
+  },
+  { resource: MCP_RESOURCE, issuer: ISSUER },
+);
 
+export default {
+  async fetch(request): Promise<Response> {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (path === "/mcp") return protectedMcp(request);
+    if (path.startsWith("/api/auth/") || path.startsWith("/.well-known/")) return auth.handler(request);
+    if (request.method === "GET") {
+      if (path === "/login") return loginPage();
+      if (path === "/select-company") return selectCompanyPage();
+      if (path === "/consent") return consentPage(url);
+      if (path === "/") {
+        return new Response(
+          "Stockroom MCP server (step 04: notes behind sign-in). Connect your MCP client to /mcp.\n",
+          { headers: { "content-type": "text/plain; charset=utf-8" } },
+        );
+      }
+    }
     return new Response("Not found", { status: 404 });
   },
 } satisfies ExportedHandler<Env>;

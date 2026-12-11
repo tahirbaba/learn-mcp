@@ -1,5 +1,15 @@
-import { describe, expect, it } from "vitest";
-import { callTool, rpc } from "./mcp";
+import { beforeAll, describe, expect, it } from "vitest";
+import { callTool as callToolAs, rpc as rpcAs } from "./mcp";
+import { signUp, tokenFor } from "./users";
+
+// Step 4: every request needs a token. These tests all act as one signed-in user.
+let token: string;
+beforeAll(async () => {
+  const user = await signUp();
+  token = await tokenFor(user, user.orgId);
+});
+const callTool = (name: string, args: Record<string, unknown>) => callToolAs(name, args, token);
+const rpc = (method: string, params: Record<string, unknown>) => rpcAs(method, params, token);
 
 type Tool = {
   name: string;
@@ -20,12 +30,17 @@ async function create(title: string, customer?: string) {
 }
 
 describe("tool design", () => {
-  it("exposes exactly the four notes tools, each described and annotated", async () => {
+  it("exposes the four notes tools and the company tool, each described and annotated", async () => {
     const { result } = (await rpc("tools/list", {})) as { result: { tools: Tool[] } };
     const byName = Object.fromEntries(result.tools.map((t) => [t.name, t]));
 
-    // The bad "notes" tool from src/bad-design/ must never be registered.
-    expect(Object.keys(byName).sort()).toEqual(["create_note", "delete_note", "get_note", "list_notes"]);
+    expect(Object.keys(byName).sort()).toEqual([
+      "create_note",
+      "delete_note",
+      "get_note",
+      "list_company_members",
+      "list_notes",
+    ]);
     for (const tool of result.tools) expect(tool.description?.length).toBeGreaterThan(40);
 
     expect(byName.list_notes.annotations?.readOnlyHint).toBe(true);

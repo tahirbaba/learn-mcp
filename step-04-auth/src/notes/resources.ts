@@ -1,6 +1,6 @@
 import { type McpServer, ResourceNotFoundError, ResourceTemplate } from "@modelcontextprotocol/server";
 import { NoteId } from "./schema";
-import { getNote, listNotes, noteToText } from "./store";
+import { getNote, listNotes, noteToText, type Owner } from "./store";
 
 /**
  * Notes as MCP resources: read-only context that the USER (or the app) chooses to attach,
@@ -17,13 +17,13 @@ import { getNote, listNotes, noteToText } from "./store";
 /** How many notes resources/list shows. A client browsing notes to attach needs the recent ones. */
 const LIST_LIMIT = 50;
 
-export function registerNotesResources(server: McpServer): void {
+export function registerNotesResources(server: McpServer, owner: Owner): void {
   server.registerResource(
     "note",
     new ResourceTemplate("note://{id}", {
       // resources/list: every note (newest first), so the client can offer them to attach.
       list: async () => {
-        const { notes } = await listNotes({ limit: LIST_LIMIT });
+        const { notes } = await listNotes(owner, { limit: LIST_LIMIT });
         return {
           resources: notes.map((n) => ({
             uri: `note://${n.id}`,
@@ -44,13 +44,14 @@ export function registerNotesResources(server: McpServer): void {
         "One Stockroom account note as text: title, customer, tags, date and the full note. Attach it to give the conversation that note as context.",
       mimeType: "text/markdown",
       // Notes change whenever a rep saves or deletes one, so nothing may be cached:
-      // ttlMs 0, and "private" so a shared cache never hands one user's notes to another.
+      // ttlMs 0, and "private" because the list and the text depend on who is asking,
+      // so a shared cache must never hand one user's notes to another.
       cacheHint: { ttlMs: 0, cacheScope: "private" },
     },
     // resources/read: note://<id> returns that note's text.
     async (uri, variables) => {
       const parsed = NoteId.safeParse(variables.id);
-      const note = parsed.success ? await getNote(parsed.data) : null;
+      const note = parsed.success ? await getNote(owner, parsed.data) : null;
       if (!note) {
         throw new ResourceNotFoundError(
           uri.href,

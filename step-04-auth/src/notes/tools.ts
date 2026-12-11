@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { Body, Customer, Note, NoteId, NoteSummary, Tag, Tags, Title } from "./schema";
-import { createNote, deleteNote, getNote, listNotes, noteToText } from "./store";
+import { createNote, deleteNote, getNote, listNotes, noteToText, type Owner } from "./store";
 
 /**
  * The notes toolset for Stockroom's sales reps.
@@ -26,10 +26,10 @@ const notFound = (id: string) =>
   );
 
 /**
- * onNotesChanged is called after a note is created or deleted, so the server can tell
- * listening clients that the list of note resources changed (see src/index.ts).
+ * Every tool works only on the caller's own notes: `owner` is the verified company and
+ * user, fixed for this request. No tool takes a company or user ID as input.
  */
-export function registerNotesTools(server: McpServer, onNotesChanged: () => void): void {
+export function registerNotesTools(server: McpServer, owner: Owner): void {
   server.registerTool(
     "list_notes",
     {
@@ -71,7 +71,7 @@ export function registerNotesTools(server: McpServer, onNotesChanged: () => void
       },
     },
     async ({ customer, tag, limit, cursor }) => {
-      const result = await listNotes({ customer, tag, limit, cursor });
+      const result = await listNotes(owner, { customer, tag, limit, cursor });
       const scope = (customer ? ` about ${customer}` : "") + (tag ? ` tagged ${tag}` : "");
       const text =
         result.notes.length === 0
@@ -105,7 +105,7 @@ export function registerNotesTools(server: McpServer, onNotesChanged: () => void
       },
     },
     async ({ id }) => {
-      const note = await getNote(id);
+      const note = await getNote(owner, id);
       if (!note) return notFound(id);
       return {
         content: [{ type: "text", text: noteToText(note) }],
@@ -137,8 +137,7 @@ export function registerNotesTools(server: McpServer, onNotesChanged: () => void
       },
     },
     async (input) => {
-      const note = await createNote(input);
-      onNotesChanged();
+      const note = await createNote(owner, input);
       return {
         content: [{ type: "text", text: `Saved note "${note.title}" [id: ${note.id}].` }],
         structuredContent: note,
@@ -165,9 +164,8 @@ export function registerNotesTools(server: McpServer, onNotesChanged: () => void
       },
     },
     async ({ id }) => {
-      const note = await getNote(id);
-      if (!note || !(await deleteNote(id))) return notFound(id);
-      onNotesChanged();
+      const note = await getNote(owner, id);
+      if (!note || !(await deleteNote(owner, id))) return notFound(id);
       return {
         content: [{ type: "text", text: `Deleted note "${note.title}".` }],
         structuredContent: { deletedId: id, title: note.title },

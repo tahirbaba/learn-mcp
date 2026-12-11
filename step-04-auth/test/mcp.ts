@@ -15,7 +15,7 @@ export type ToolResult = {
  * Like a real client, it copies the target (a tool or prompt name, or a resource URI) into
  * the Mcp-Name header, so the server can route the request without parsing the body.
  */
-export async function rpc(method: string, params: Record<string, unknown>) {
+export async function rpc(method: string, params: Record<string, unknown>, token?: string) {
   const target = params.name ?? params.uri;
   const name = typeof target === "string" ? target : undefined;
   const response = await exports.default.fetch("http://localhost/mcp", {
@@ -28,6 +28,7 @@ export async function rpc(method: string, params: Record<string, unknown>) {
       "mcp-protocol-version": PROTOCOL_VERSION,
       "mcp-method": method,
       ...(name ? { "mcp-name": name } : {}),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify({
       jsonrpc: "2.0",
@@ -48,8 +49,8 @@ export async function rpc(method: string, params: Record<string, unknown>) {
   return (await response.json()) as { result: unknown; error?: { message: string } };
 }
 
-export async function callTool(name: string, args: Record<string, unknown>): Promise<ToolResult> {
-  const body = await rpc("tools/call", { name, arguments: args });
+export async function callTool(name: string, args: Record<string, unknown>, token: string): Promise<ToolResult> {
+  const body = await rpc("tools/call", { name, arguments: args }, token);
   if (body.error) throw new Error(body.error.message);
   return body.result as ToolResult;
 }

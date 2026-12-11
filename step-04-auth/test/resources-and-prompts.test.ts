@@ -1,6 +1,16 @@
 import { exports } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
-import { callTool, rpc } from "./mcp";
+import { beforeAll, describe, expect, it } from "vitest";
+import { callTool as callToolAs, rpc as rpcAs } from "./mcp";
+import { signUp, tokenFor } from "./users";
+
+// Step 4: every request needs a token. These tests all act as one signed-in user.
+let token: string;
+beforeAll(async () => {
+  const user = await signUp();
+  token = await tokenFor(user, user.orgId);
+});
+const callTool = (name: string, args: Record<string, unknown>) => callToolAs(name, args, token);
+const rpc = (method: string, params: Record<string, unknown>) => rpcAs(method, params, token);
 
 type Resource = { uri: string; name: string; title?: string; description?: string; mimeType?: string };
 type Contents = { uri: string; mimeType?: string; text: string };
@@ -123,6 +133,7 @@ describe("list-changed notifications", () => {
         accept: "application/json, text/event-stream",
         "mcp-protocol-version": "2026-07-28",
         "mcp-method": "subscriptions/listen",
+        authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
         jsonrpc: "2.0",
