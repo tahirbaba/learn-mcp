@@ -17,10 +17,10 @@ export default defineConfig({
     env: {
       // Notes, one key per note, prefixed by company and user.
       // Created with: npx cf kv namespaces create (title learn-mcp-step-04-notes)
-      NOTES: bindings.kv({ id: "REPLACE_WITH_STEP_04_KV_ID" }),
+      NOTES: bindings.kv({ id: "02596711de804b9a89d97bbe64e4468a" }),
       // Auth data only: users, sessions, companies, members, OAuth clients and keys.
       // Created with: npx cf d1 create (name learn-mcp-step-04-auth)
-      AUTH_DB: bindings.d1({ id: "REPLACE_WITH_STEP_04_D1_ID" }),
+      AUTH_DB: bindings.d1({ id: "3fe6024e-9fdd-41bc-987a-eba848f53b78" }),
       // The Worker's public URL. Not a secret. Local dev overrides it in .dev.vars.
       BETTER_AUTH_URL: bindings.text("https://learn-mcp-step-04.tahirbaba.workers.dev"),
       // Set with: npx cf workers secrets update BETTER_AUTH_SECRET (you run it, not Claude).
