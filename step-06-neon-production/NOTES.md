@@ -129,7 +129,15 @@ Claude's own answers pointed at three real problems, all from one cause or anoth
 
 ## Testing in ChatGPT
 
-TODO
+Custom MCP connector "Stockroom Step 06" in ChatGPT, signed in with the same account (same company), after the improvement round was deployed.
+
+| Prompt | Tool(s) | Result |
+| --- | --- | --- |
+| "Show me my latest 5 orders, then the next 5." | `list_orders` twice (second page with the cursor) | Latest 5 starts with Claude's new order WEB-20261211-KNZ9CB, then SO-2025-0180 to 0177; next 5 is SO-2025-0176 to 0172, nothing skipped or repeated; 181 orders in total. See `chatgpt.png` and `chatgpt-3.png` |
+| "Create an order for Lahore Mart (buying@lahoremart.example): 4 Sugar 1kg and 1 Desi Ghee 1kg." | none yet | ChatGPT first restated the order and asked "should I place this order now?", as the tool description asks. See `chatgpt-4.png` (cropped to remove an ad) |
+| "Yes, place it." | `create_order` | Saved WEB-20261212-JUCWDN: 4 × Rs 176 + 1 × Rs 2,420 = Rs 3,124. Dated **12** December: the Pakistan-time fix works (in Claude, before the fix, an order at the same hour got the 11th). See `chatgpt-2.png` |
+
+Both clients paged through the same orders and wrote through the same transaction, through Hyperdrive, as `stockroom_connector`, with row-level security on.
 
 ## Reflection
 
