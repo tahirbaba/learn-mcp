@@ -16,7 +16,7 @@
       // Step 3 has its OWN namespace, so step 2 keeps its notes while it is graded.
       // Created with: npx wrangler kv namespace create learn-mcp-step-03-notes
       // An id is not a secret, so it is safe to commit. Local dev and tests use a local copy.
-      "id": "REPLACE_WITH_STEP_03_KV_ID"
+      "id": "654f976d617145e48f54bc36e6dd406a"
     }
   ]
 }
