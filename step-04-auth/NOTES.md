@@ -1,6 +1,6 @@
 # Step 04 notes: auth, companies and roles
 
-**Live MCP URL:** https://learn-mcp-step-04.tahirbaba.workers.dev/mcp *(goes live after the first deploy)*
+**Live MCP URL:** https://learn-mcp-step-04.tahirbaba.workers.dev/mcp
 
 **Project defence video:** TODO (step 4 is a milestone: add the link here)
 
@@ -55,13 +55,28 @@ The full flow (CIMD client, sign-up, consent, code, token, tool call) runs in `t
 - `npm run typecheck`: passes
 - `npx cf build`: builds
 
+## Deploying
+
+- KV namespace `learn-mcp-step-04-notes` and D1 database `learn-mcp-step-04-auth` created with `cf kv namespaces create --title` and `cf d1 create --name` (the `cf` CLI needs the flags; a bare name gives "Unknown command").
+- Auth tables applied with `cf d1 migrations apply <database-id>` (`--local` first, then remote).
+- The first `cf deploy` refused to run: a new Worker can't have secrets set in advance. Deployed with `cf deploy --secrets-file <file>`, where the file (outside the repo) held a freshly generated `BETTER_AUTH_SECRET`, then deleted the file. Later deploys are plain `npm run deploy`.
+
 ## Testing in Claude
 
-TODO: after deploying, connect `https://learn-mcp-step-04.tahirbaba.workers.dev/mcp` as a custom connector, sign up at the login page, consent, then create and list notes. Screenshot: `claude.png`.
+Connected `https://learn-mcp-step-04.tahirbaba.workers.dev/mcp` as a custom connector in claude.ai. Claude found the sign-in through the `401` and the protected resource metadata, opened our `/login` page, where I created an account, and then the consent page.
+
+- `create_note` saved "Follow up on order" for Ali Traders with the tag `follow-up`.
+- `list_notes` returned that one note.
+- `list_company_members` returned me as **admin** of my personal company.
+
+Screenshot: `claude.png` (email hidden).
 
 ## Testing in ChatGPT
 
-TODO: connect the same URL in ChatGPT Plugins, sign in with the same account, and list the notes made in Claude. Screenshot: `chatgpt.png`.
+Connected the same URL in ChatGPT with OAuth and **signed in with the same account** (no new account). ChatGPT registered itself with its Client ID Metadata Document; the consent page showed "chatgpt.com wants to … Read, create and delete your Stockroom notes" (`chatgpt-signin.png`).
+
+- `list_notes` returned the same "Follow up on order" note made in Claude (`chatgpt.png`): one user, one company, the same notes in both clients.
+- `list_company_members` returned me as Admin (`chatgpt-2.png`, email hidden).
 
 ## Reflection
 
