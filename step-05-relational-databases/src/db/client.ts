@@ -11,11 +11,16 @@ import { Client } from "pg";
  */
 export async function withDb<T>(work: (client: Client) => Promise<T>): Promise<T> {
   const client = new Client({ connectionString: env.DATABASE_URL });
-  client.on("error", (error) => console.error("postgres connection error:", error.message));
+  let closing = false;
+  client.on("error", (error) => {
+    // Closing the socket ends its pending read with "socket has been closed": expected, not a fault.
+    if (!closing) console.error("postgres connection error:", error.message);
+  });
   await client.connect();
   try {
     return await work(client);
   } finally {
+    closing = true;
     await client.end().catch(() => {});
   }
 }
