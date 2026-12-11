@@ -1,6 +1,6 @@
 # Step 05 notes: relational databases and normal forms with Neon
 
-**Live MCP URL:** https://learn-mcp-step-05.tahirbaba.workers.dev/mcp *(goes live after the first deploy)*
+**Live MCP URL:** https://learn-mcp-step-05.tahirbaba.workers.dev/mcp
 
 ## What changed from step 4
 
@@ -105,15 +105,29 @@ Sign-up gives every user a personal company with no sales. `copy_demo_company(or
 
 ## Deploying
 
-TODO after deploy: the D1 database ID, the Neon branch, the migrations on the step-05 branch, the seed, and the secrets.
+- **Neon:** project `stockroom` (AWS Singapore), branch `step-05` for this step and `step-05-test` for the tests. New branches made in the console got an expiry date, so I set both to **Never expires**; otherwise the data would vanish before grading. (`step-05` couldn't have a child branch while it had an expiry, so `step-05-test` was made from `production`; the tests rebuild it from the migrations anyway.)
+- **Connection strings** go only in `.dev.vars` (git-ignored), with `&channel_binding=require` removed. Never in the chat or the repo.
+- **Migrations:** `npm run db:migrate` applied 0001 to 0005 to `step-05`; a second run says the database is up to date.
+- **D1:** `learn-mcp-step-05-auth` created with `cf d1 create --name`, auth migrations applied with `--local` and then remotely.
+- **Deploy:** `cf deploy --secrets-file <file outside the repo>` with `BETTER_AUTH_SECRET` and `DATABASE_URL`, written from `.dev.vars` by a one-line Node command, then the file was deleted.
+- **Seed:** after signing up, `cf d1 query <id> --sql "SELECT id, name FROM organization"` gave my company ID, and `npm run db:seed -- <company id>` copied the 180 demo orders into it.
+- **Windows gotcha:** `npm test` failed with "Module not found: ./client" from `pg` because my project folder was under `C:\Users\FARAZ TRADERS\`. Cloudflare's Vitest plugin can't load `pg`'s CommonJS files from a path with a space on Windows. Cloning the repo into `C:\code\learn-mcp` fixed it. The test timeout was also raised to 30 seconds, because every test talks to Neon in Singapore.
 
 ## Testing in Claude
 
-TODO: explain the schema, three business questions, and why the spreadsheet gave a customer two cities. Screenshot: `claude.png`.
+Connected `https://learn-mcp-step-05.tahirbaba.workers.dev/mcp` in claude.ai and created a new account (step 5 has its own D1, so the step 4 account doesn't exist here).
+
+- **Explain the schema** (`claude.png`, `claude-2.png`): Claude called `describe_schema` and explained the five tables, the composite keys with `org_id`, the ON DELETE CASCADE, and why `order_items.unit_price` is kept separately from `products.list_price`.
+- **Best customers in 2025** (`claude-3.png`): Gujranwala Bazaar first (Rs 254,152, 17 orders). Ali Traders shows **Islamabad**, its one city in the 3NF table.
+- **Monthly revenue for 2025** (`claude-4.png`, `claude-5.png`): a chart and a table; the total, Rs 2,283,636, is exactly the figure the test checks against the 1NF rows, so nothing was lost in normalizing.
+- **Why two cities for Ali Traders** (`claude-6.png`): Claude called `compare_designs` and explained the update anomaly: 29 rows, some Rawalpindi, some Islamabad; the normalized design stores the city once.
 
 ## Testing in ChatGPT
 
-TODO: the same prompts. Screenshot: `chatgpt.png`.
+Connected the same URL in ChatGPT with OAuth and signed in with the same account.
+
+- **Explain my database** (`chatgpt.png`, `chatgpt-2.png`): ChatGPT called `describe_schema` and explained the tables, keys and the price kept on purpose. Its example rows (laptops, mice) were made up for illustration, not from my data, a reminder to check a model's examples against the tool's output.
+- **Top products in 2025** (`chatgpt-3.png`): Sunflower Oil 5L first (Rs 403,000), then Desi Ghee 1kg and Basmati Rice 5kg, the same data Claude reads.
 
 ## Reflection
 
