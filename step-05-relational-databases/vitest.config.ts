@@ -22,6 +22,13 @@ export default defineConfig(async () => {
         },
       }),
     ],
-    test: { setupFiles: ["./test/setup.ts"], globalSetup: ["./test/global-setup.ts"] },
+    test: {
+      setupFiles: ["./test/setup.ts"],
+      globalSetup: ["./test/global-setup.ts"],
+      // A Neon test branch is a network round trip away (Pakistan to Singapore), and a
+      // test may connect several times, so the default 5 seconds is too short.
+      testTimeout: 30_000,
+      hookTimeout: 60_000,
+    },
   };
 });
