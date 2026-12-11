@@ -19,7 +19,7 @@ export default defineConfig({
     env: {
       // Auth data only: users, sessions, companies, members, OAuth clients and keys.
       // Created with: npx cf d1 create --name learn-mcp-step-05-auth
-      AUTH_DB: bindings.d1({ id: "REPLACE_WITH_STEP_05_D1_ID" }),
+      AUTH_DB: bindings.d1({ id: "c4479ee8-3c91-4ff1-8a96-16e2f92c2db7" }),
       // The Worker's public URL. Not a secret.
       BETTER_AUTH_URL: bindings.text("https://learn-mcp-step-05.tahirbaba.workers.dev"),
       // Secrets: set by you, never by Claude, and never committed.
