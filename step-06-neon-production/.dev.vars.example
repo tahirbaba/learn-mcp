@@ -1,0 +1,20 @@
+# Copy to .dev.vars. Never commit .dev.vars. These are read by `npm run dev` and the db:* scripts.
+# Generate each secret with: node -e "console.log(crypto.randomBytes(32).toString('base64url'))"
+BETTER_AUTH_SECRET=replace-with-a-long-random-value
+BETTER_AUTH_URL=http://localhost:5173
+
+# The OWNER role's connection strings (Neon console > Connect, role neondb_owner), used only
+# by the db:* scripts to migrate and seed. The Worker never sees them.
+DEV_OWNER_DATABASE_URL=postgresql://neondb_owner:password@your-step-06-dev-host.neon.tech/neondb?sslmode=require
+PROD_OWNER_DATABASE_URL=postgresql://neondb_owner:password@your-step-06-host.neon.tech/neondb?sslmode=require
+
+# The password of stockroom_connector, the role the Worker uses. Generate it like the secret above.
+CONNECTOR_PASSWORD=replace-with-a-long-random-value
+
+# Optional: a database the tests may wipe and rebuild, as its owner (a local Postgres or a
+# Neon branch made for testing, never step-06 or step-06-dev). Without it, the database tests are skipped.
+TEST_DATABASE_URL=
+
+# ALSO create a file named .env (git-ignored) with ONE line, for `npm run dev`: the connector
+# role on your dev branch, which the local Hyperdrive binding connects with.
+# CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://stockroom_connector:CONNECTOR_PASSWORD@your-step-06-dev-host.neon.tech/neondb?sslmode=require

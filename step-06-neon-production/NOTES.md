@@ -1,0 +1,105 @@
+# Step 06 notes: production data tools on Neon
+
+**Live MCP URL:** TODO (after the deploy: https://learn-mcp-step-06.tahirbaba.workers.dev/mcp)
+
+## What changed from step 5
+
+| Area | Step 5 | Step 6 |
+| --- | --- | --- |
+| Connection | A `DATABASE_URL` secret with the owner's password, one direct connection per call | The `HYPERDRIVE` binding: pooled connections, the Worker holds no connection string |
+| Database role | `neondb_owner` (owns everything, could drop tables or turn security off) | `stockroom_connector`: reads and writes business rows only, `NOBYPASSRLS`, owns nothing |
+| Company filter | `WHERE org_id = $1` in every query | The same, **plus** row-level security forced on every business table |
+| Tools | 3 read-only sales tools | + `list_orders` (filters, cursor pages, summary), `get_sales_summary`, `create_order` (one transaction) |
+| Branches | `step-05` | `step-06` (production, behind Hyperdrive) and `step-06-dev` (for `npm run dev`) |
+
+## Two roles
+
+- **Owner (`neondb_owner`)** owns the tables and runs `npm run db:migrate` and `npm run db:seed`. Its connection strings are only in my git-ignored `.dev.vars`.
+- **Connector (`stockroom_connector`)** is what the Worker connects as, through Hyperdrive. Created in SQL by `db/migrations/0006_connector_role.sql`, **not** in the Neon console, because a console role joins `neon_superuser` and gets `BYPASSRLS`, which skips every policy. It has `SELECT, INSERT, UPDATE, DELETE` on the five business tables and `SELECT` on `staging.flat_sales`, nothing else. Its password is set by `npm run db:connector-password` from `.dev.vars`, so it is in no committed file.
+
+## Hyperdrive
+
+- Workers can't keep a connection open between requests. Without pooling, every tool call opens a new TLS connection to Neon in Singapore (several round trips), and many calls at once can use up Neon's connection limit. Hyperdrive keeps warm connections to Neon near the database and the Worker gets a cheap local one.
+- **Query caching is off.** Hyperdrive's cache keys on the query text. `SELECT ... FROM orders LIMIT 20` is the same text for company A and B, but the company is set inside the transaction, which the cache can't see, so a cached answer for A could be handed to B (book lesson 19.9).
+- `npm run hyperdrive:create` builds the request from `.dev.vars` and hands it straight to `cf` (no shell), so the password is never printed or saved.
+
+## Row-level security (`db/migrations/0007_row_level_security.sql`)
+
+On all nine tables with `org_id` (the five business tables and the four staging tables):
+
+```sql
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE orders FORCE ROW LEVEL SECURITY;   -- the owner too
+CREATE POLICY tenant_isolation ON orders
+  USING      (org_id = current_setting('app.tenant_id', true))   -- which rows it may see
+  WITH CHECK (org_id = current_setting('app.tenant_id', true));  -- which rows it may write
+```
+
+- **One helper sets the company:** `forTenant(orgId, fn)` in `src/db/tenant.ts` opens a transaction, runs `SELECT set_config('app.tenant_id', $1, true)` with the company from the verified token, runs the tool's queries and commits (or rolls back). Every tool uses it. The `true` makes the setting last for the transaction only, so a pooled connection never carries one company into the next request.
+- **It fails closed:** with no company set, `current_setting(..., true)` is null (or `''`), the comparison is never true, and a query sees no rows and can write none.
+- **The policy is for every role**, so the owner's seed script must set the company too. `copy_demo_company` (rewritten in 0007) reads the demo company into temporary tables as `org_demo`, then switches to the target company and inserts. It is not `SECURITY DEFINER`.
+
+## The gaps row-level security doesn't cover (lesson 19.10), and how each is closed
+
+| Gap | Closed by |
+| --- | --- |
+| A role with `BYPASSRLS` or a superuser skips policies | The connector is created in SQL with `NOBYPASSRLS`; a test reads `rolbypassrls` |
+| The owner can turn security off or drop a policy | The Worker never connects as the owner; the connector owns nothing (test tries `DISABLE ROW LEVEL SECURITY`, `DROP POLICY`) |
+| `TRUNCATE` ignores policies | Revoked from everyone, the owner included; a test checks both roles |
+| A `SECURITY DEFINER` function runs as its owner | None exist (test); the seed function runs with the caller's rights and the connector can't execute it |
+| A view runs with its owner's rights by default | No views or materialized views (test fails on any view that isn't `security_invoker`) |
+| A cache shared across companies | Hyperdrive query caching off |
+| "Not found" vs "not yours" reveals that a row exists | `create_order` says the same words for another company's customer and for an email that exists nowhere (tested) |
+| Rows in logs and errors | `safeError()` logs only the error class, code and constraint name, never Postgres's `detail` (which can quote row values) |
+
+## The new tools
+
+| Tool | What it does | Notes |
+| --- | --- | --- |
+| `list_orders` | Orders newest first, filtered by date range, customer and product, 1 to 50 per page | Keyset cursor on `(order_date, order_id)`, opaque to the model; plus a summary of **all** matching orders so the model rarely needs to page |
+| `get_sales_summary` | One year's totals by month, product or customer, plus orders, revenue and average order value | Reuses the `answer_business_question` queries |
+| `create_order` | A new order for an existing customer (by email) with 1 to 20 lines of catalog products | Zod checks first; lookups and inserts in one `forTenant` transaction; `unit_price` copied from the current `list_price` (the copy on purpose from step 5); a missing product saves nothing |
+
+Every SQL statement lives in a registry (`QUESTIONS`, `COMPARE_SQL`, `ORDERS_SQL`, `SCHEMA_SQL`, `LATEST_YEAR_SQL`), and every business statement says `org_id = $1` itself, so the database guard is the second line, not the only one.
+
+## Proving it: the data matrix and the query check
+
+`test/tenant-matrix.test.ts` (book lesson 19.12). Companies A and B each get the demo data plus one row only they have (`Matrix Only A` / `Matrix Only B`). Acting as A, through the same Hyperdrive binding and role as the Worker:
+
+- **Every table** (`categories`, `products`, `customers`, `orders`, `order_items`, `staging.flat_sales`): read B's rows (must be 0), update and delete B's rows (must touch 0), insert a row for B with B's real keys (must be refused), move one of A's rows to B (must be refused), and A must still see its own rows.
+- **Every tool**: the answers must contain A's marker and never B's.
+- **No company set**: every table reads 0 rows and an insert is refused.
+
+| Planted bug | Caught by | Why |
+| --- | --- | --- |
+| 1. A policy whose `WITH CHECK` is `true` | The data matrix: "orders: inserted a row for another company" | The write half of the matrix tries to insert for B. (A policy with **no** `WITH CHECK` wouldn't leak: Postgres then checks new rows with `USING`.) |
+| 2. A query outside `forTenant` | The data matrix: "didn't return the company's own data" | With no company set, row-level security fails closed and the query returns nothing, so the positive half of the matrix fails |
+| 3. A tool query with no `org_id` in its `WHERE` | **Not** the data matrix (row-level security still hides B, so nothing leaks today). Caught by the query check | `test/query-check.test.ts` fails any registry statement that touches a business table without `org_id = $1`, and any `.query("...")` written inline outside the registries |
+
+Bug 1 is planted inside an owner transaction (`ALTER POLICY ...`, then `SET LOCAL ROLE stockroom_connector`) and rolled back, so the real policy is never changed. The tests prove each planted bug is caught; the real code has none of them.
+
+## Tests
+
+`npm test` runs 59 tests in the Workers runtime. With `TEST_DATABASE_URL` set, global setup wipes that database, applies all seven migrations as its owner, gives the connector a fresh random password, and the Worker under test connects through a local Hyperdrive binding as the connector, so the tests use the real role and policies.
+
+- `auth.test.ts`, `oauth-flow.test.ts`: sign-in, tokens, roles, company per token (from step 5)
+- `sales.test.ts`: migrations, constraints and the step 5 tools
+- `orders.test.ts`: paging through all 180 orders exactly once, filters, bad cursor, summaries, `create_order` (saved at list price, nothing saved when a product is missing, invalid input refused)
+- `tenant-matrix.test.ts`: the data matrix, the three planted bugs, the roles and the 19.10 gaps
+- `query-check.test.ts`: every business query filters by `org_id = $1`; no inline SQL
+
+## Deploying
+
+TODO
+
+## Testing in Claude
+
+TODO
+
+## Testing in ChatGPT
+
+TODO
+
+## Reflection
+
+TODO (three lines in my own words: what I learned, what was hard and how I got past it, what I will learn next on my own)
