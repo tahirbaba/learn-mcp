@@ -18,7 +18,7 @@ await client.connect();
 try {
   // ALTER ROLE can't take a $1 parameter, so the value is quoted safely by pg instead.
   await client.query(`ALTER ROLE stockroom_connector WITH PASSWORD ${client.escapeLiteral(password)}`);
-  console.log("stockroom_connector's password is set. Use it in hyperdrive.json and in .env, never in a committed file.");
+  console.log("stockroom_connector's password is set. It stays only in .dev.vars (and .env for npm run dev), never in a committed file.");
 } finally {
   await client.end();
 }
