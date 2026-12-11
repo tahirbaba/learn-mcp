@@ -1,6 +1,6 @@
 # Step 02 Notes: Designing Good Tools
 
-**Live MCP URL:** `https://learn-mcp-step-02.tahirbaba.workers.dev/mcp` ← confirm after deploying
+**Live MCP URL:** https://learn-mcp-step-02.tahirbaba.workers.dev/mcp
 
 ## What I built
 
@@ -55,7 +55,27 @@ Every tool returns structured content plus a short text summary, and answers mis
 
 ## Tested in clients
 
-<!-- TODO: after testing, record which tool each client chose for the five prompts, and save claude.png and chatgpt.png in this folder. -->
+Deployed with the `NOTES` binding to the KV namespace `eb476854c33c42ea909cb0ee4c6e7199`.
+
+### claude.ai (custom connector "Stockroom Step 02")
+
+Screenshots: [`claude.png`](claude.png) (prompts 1 to 4) and [`claude-2.png`](claude-2.png) (prompts 3 to 5).
+
+| # | Prompt | Tool Claude chose | Result |
+| --- | --- | --- | --- |
+| 1 | Save a note: called Ali at Karachi Foods… | `create_note` ("Save a new note") | ✅ Saved "Call with Ali: price list" with customer Karachi Foods |
+| 2 | What notes do I have about Karachi Foods? | `list_notes` ("List account notes") | ✅ Found the one note |
+| 3 | Show me the full text of the Karachi Foods note. | `get_note` ("Read one note") with the note's ID | ✅ Showed the full text |
+| 4 | Add a note that Quetta Mart paid their invoice today. | `create_note` | ✅ Saved "Quetta Mart: invoice paid" |
+| 5 | Delete the Quetta Mart note. | `delete_note` | ✅ Deleted it; the Karachi Foods note was kept |
+
+Claude picked the right tool for all five prompts. Afterwards `list_notes` on the live server returned only the Karachi Foods note, confirming that the create and delete calls reached KV. On prompt 5 no confirmation prompt is visible in the screenshot: the `destructiveHint` is a hint, and whether Claude asks first depends on the connector's tool-permission setting in the client.
+
+### ChatGPT
+
+<!-- TODO: retest in a new chat with the "Stockroom Step 02" connector selected. The first attempt did not call the server: ChatGPT answered from its own Memory ("Memory updated"), and the live server gained no notes. -->
+
+Save the screenshot as `chatgpt.png`.
 
 ## In my own words
 
