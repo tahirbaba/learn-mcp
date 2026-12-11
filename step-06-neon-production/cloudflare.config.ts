@@ -23,13 +23,13 @@ export default defineConfig({
     env: {
       // Auth data only: users, sessions, companies, members, OAuth clients and keys.
       // Created with: npx cf d1 create --name learn-mcp-step-06-auth
-      AUTH_DB: bindings.d1({ id: "00000000-0000-0000-0000-000000000000" }),
+      AUTH_DB: bindings.d1({ id: "b4182364-25a8-4f86-a96c-02885a6bc1c2" }),
       // Pooled connections to the step-06 Neon branch, as stockroom_connector, with query
       // caching off (a cache keyed on query text can't see which company a transaction is for).
-      // Created with: npx cf hyperdrive create --body ... (see NOTES.md, "Deploying").
+      // Created with: npm run hyperdrive:create (see NOTES.md, "Deploying").
       // Locally, cf dev connects to your dev branch instead: put that connection string in
       // a git-ignored .env file as CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
-      HYPERDRIVE: bindings.hyperdrive({ id: "00000000000000000000000000000000" }),
+      HYPERDRIVE: bindings.hyperdrive({ id: "5fc55444417041a791b0f859215562df" }),
       // The Worker's public URL. Not a secret.
       BETTER_AUTH_URL: bindings.text("https://learn-mcp-step-06.tahirbaba.workers.dev"),
       // Secret: set by you, never by Claude, and never committed.
