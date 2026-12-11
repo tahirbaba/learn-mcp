@@ -1,0 +1,22 @@
+{
+  // Each step deploys as its own Worker, so earlier steps stay live while they are graded.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-04",
+  "main": "src/index.ts",
+  // Step 3 was created on 2026-12-10, but the pinned Workers runtime (workerd, used by
+  // wrangler dev and the tests) supports dates only up to 2026-12-06, and refuses to start
+  // with a later one. So this is the newest date the pinned toolchain can run.
+  // Node.js compatibility is on by default from 2026-08-04, so no nodejs_compat flag is needed.
+  "compatibility_date": "2026-12-06",
+  "observability": { "enabled": true },
+  "kv_namespaces": [
+    {
+      // The notes live in Workers KV, not in the Worker's memory (see NOTES.md).
+      "binding": "NOTES",
+      // Step 3 has its OWN namespace, so step 2 keeps its notes while it is graded.
+      // Created with: npx wrangler kv namespace create learn-mcp-step-04-notes
+      // An id is not a secret, so it is safe to commit. Local dev and tests use a local copy.
+      "id": "654f976d617145e48f54bc36e6dd406a"
+    }
+  ]
+}
