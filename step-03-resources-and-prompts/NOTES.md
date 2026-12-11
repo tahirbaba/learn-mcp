@@ -1,6 +1,6 @@
 # Step 03 notes: resources and prompts
 
-**Live MCP URL:** TODO after deploy, for example `https://learn-mcp-step-03.tahirbaba.workers.dev/mcp`
+**Live MCP URL:** https://learn-mcp-step-03.tahirbaba.workers.dev/mcp
 
 ## What this step adds
 
@@ -68,11 +68,18 @@ Step 3 was created on 2026-12-10, but the pinned Workers runtime (`workerd`, use
 
 ## Tested in clients
 
-TODO after deploy: attach a note as a resource and run `summarize_notes` in Claude; then try ChatGPT and record how it shows resources and prompts today (or use the MCP Inspector).
+Deployed on 2026-12-11 with its own KV namespace (`learn-mcp-step-03-notes`).
 
-### Claude
+### Claude (claude.ai)
 
-TODO
+| What I tried | What happened | Result |
+| --- | --- | --- |
+| "Save a note: Call with Ali at Karachi Foods, wants price list Friday. Tag it follow-up." | Claude chose `create_note` on Stockroom Step 03 and saved it with the `follow-up` tag. | ✅ |
+| Asked for two more related notes | Two more Karachi Foods notes saved with tags. | ✅ |
+| Ran the prompt from **+ → Plugins → Summarize my account notes**, tag `follow-up` | The prompt was added to the chat as `summarize_notes_text`. Claude called the notes tools, found all 3 follow-up notes, and summarized them by customer with next actions, open questions and the three most urgent follow-ups, citing each note's title. It also reported that no note contained instructions. | ✅ (`claude.png`, `claude-2.png`) |
+| Attaching a note as a resource | claude.ai's **+** menu shows the prompt, and each connector only as an on/off switch. It has no menu to browse or attach a server's resources, so `note://{id}` could not be attached by hand there. | Not shown by the client |
+
+**How clients show the three primitives today (claude.ai, 2026-12-11):** tools ✅ (the model calls them), prompts ✅ (in the **+ → Plugins** menu), resources ❌ (no attach menu). The resources themselves work: `resources/list` and `resources/read` were checked with curl against the server and by the tests.
 
 ### ChatGPT
 
