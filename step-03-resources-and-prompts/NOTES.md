@@ -81,9 +81,16 @@ Deployed on 2026-12-11 with its own KV namespace (`learn-mcp-step-03-notes`).
 
 **How clients show the three primitives today (claude.ai, 2026-12-11):** tools ✅ (the model calls them), prompts ✅ (in the **+ → Plugins** menu), resources ❌ (no attach menu). The resources themselves work: `resources/list` and `resources/read` were checked with curl against the server and by the tests.
 
-### ChatGPT
+### ChatGPT (custom MCP server)
 
-TODO
+| What I tried | What happened | Result |
+| --- | --- | --- |
+| "Summarize my notes tagged follow-up" without selecting the connector | ChatGPT answered from its own Memory ("1 saved note"), not from the server, which held 3. No tool call was shown. | ❌ Not a server test |
+| New chat, **Stockroom Step 03** selected: "Use the Stockroom Step 03 list_notes tool to list my notes tagged follow-up." | ChatGPT called `list_notes` with the tag and showed all 3 follow-up notes, newest first, with customer, date and tags. Same result with ChatGPT Memory turned off. | ✅ (`chatgpt.png`, `chatgpt-2.png`) |
+
+**How ChatGPT shows the three primitives today (2026-12-11):** it calls the tools, but shows no menu for the server's prompts or for attaching its resources, so `summarize_notes` and `note://{id}` can't be picked by hand there.
+
+**Lesson:** in ChatGPT, select the connector in a new chat and check that a tool call is shown. Otherwise it may answer from Memory and look right while never touching the server.
 
 ## Reflection
 
