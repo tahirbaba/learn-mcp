@@ -41,7 +41,13 @@ function decodeCursor(raw: string): Cursor | null {
   return null;
 }
 
-const todayUtc = () => new Date().toISOString().slice(0, 10);
+/**
+ * "Today" where Stockroom's customers are. Pakistan is UTC+5, so between midnight and
+ * 5 a.m. the UTC date is still yesterday; an order placed then must get today's date.
+ * (A per-company time zone setting comes with per-company config in a later step.)
+ */
+const BUSINESS_TIME_ZONE = "Asia/Karachi";
+const todayLocal = () => new Intl.DateTimeFormat("en-CA", { timeZone: BUSINESS_TIME_ZONE }).format(new Date());
 
 /** WEB-20261212-7KQ2XM: readable, sorts by day, and unique enough (the database checks). */
 function newOrderRef(date: string): string {
@@ -97,10 +103,15 @@ export function registerOrderTools(server: McpServer, orgId: string): void {
         const orders = rows.map(({ order_id: _id, ...row }) => row as z.infer<typeof OrderRow>);
         const head = `${summary.matching_orders} matching orders, Rs ${summary.matching_revenue} in total` +
           (summary.first_order_date ? ` (${summary.first_order_date} to ${summary.last_order_date})` : "") +
-          `. Showing ${orders.length}${next_cursor ? ", more available (next_cursor)" : ""}:`;
+          `. Showing ${orders.length}:`;
         const lines = orders.map((o) => `- ${o.order_date} ${o.order_ref}: ${o.customer} (${o.city}), ${o.lines} lines, Rs ${o.total}`);
+        // Some clients show the model only the text, not structuredContent, so the cursor
+        // must be in the text too, or the model can't ask for the next page.
+        const more = next_cursor
+          ? `More orders match. For the next page, call list_orders again with the same filters and cursor: "${next_cursor}"`
+          : "This is the last page.";
         return {
-          content: text([head, ...lines].join("\n")),
+          content: text([head, ...lines, more].join("\n")),
           structuredContent: { orders, next_cursor, summary },
         };
       } catch (error) {
@@ -117,7 +128,7 @@ export function registerOrderTools(server: McpServer, orgId: string): void {
         "Records a new sales order for one of the company's existing customers (found by email) with one or more lines of existing catalog products (found by exact name, any case). Each line is charged at the product's current list price. Everything is saved in one transaction: either the whole order is saved or nothing is. Confirm the customer, products and quantities with the user before calling. Returns the new order reference and total in Pakistani rupees.",
       inputSchema: z.object({
         customer_email: z.email().max(120).describe("The customer's email address, as stored for the company."),
-        order_date: isoDate.optional().describe("The order date, YYYY-MM-DD. Leave out for today. Can't be in the future."),
+        order_date: isoDate.optional().describe("The order date, YYYY-MM-DD. Leave out for today (Pakistan time). Can't be in the future."),
         items: z
           .array(
             z.object({
@@ -145,8 +156,8 @@ export function registerOrderTools(server: McpServer, orgId: string): void {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
     async ({ customer_email, order_date, items }) => {
-      const date = order_date ?? todayUtc();
-      if (date > todayUtc()) return toolError(`The order date ${date} is in the future. Use today or an earlier date.`);
+      const date = order_date ?? todayLocal();
+      if (date > todayLocal()) return toolError(`The order date ${date} is in the future. Use today or an earlier date.`);
       if (date < "2000-01-01") return toolError("The order date must be in the year 2000 or later.");
 
       // Lookups and inserts share one transaction: a failure anywhere saves nothing.

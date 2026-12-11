@@ -1,6 +1,6 @@
 # Step 06 notes: production data tools on Neon
 
-**Live MCP URL:** TODO (after the deploy: https://learn-mcp-step-06.tahirbaba.workers.dev/mcp)
+**Live MCP URL:** https://learn-mcp-step-06.tahirbaba.workers.dev/mcp
 
 ## What changed from step 5
 
@@ -80,7 +80,7 @@ Bug 1 is planted inside an owner transaction (`ALTER POLICY ...`, then `SET LOCA
 
 ## Tests
 
-`npm test` runs 59 tests in the Workers runtime. With `TEST_DATABASE_URL` set, global setup wipes that database, applies all seven migrations as its owner, gives the connector a fresh random password, and the Worker under test connects through a local Hyperdrive binding as the connector, so the tests use the real role and policies.
+`npm test` runs 60 tests in the Workers runtime. With `TEST_DATABASE_URL` set, global setup wipes that database, applies all seven migrations as its owner, gives the connector a fresh random password, and the Worker under test connects through a local Hyperdrive binding as the connector, so the tests use the real role and policies.
 
 - `auth.test.ts`, `oauth-flow.test.ts`: sign-in, tokens, roles, company per token (from step 5)
 - `sales.test.ts`: migrations, constraints and the step 5 tools
@@ -90,11 +90,42 @@ Bug 1 is planted inside an owner transaction (`ALTER POLICY ...`, then `SET LOCA
 
 ## Deploying
 
-TODO
+Done on Windows (Command Prompt), in `step-06-neon-production/`:
+
+1. Neon: branch `step-06` from `step-05`, set to never expire.
+2. `.dev.vars` from `.dev.vars.example`: a new `BETTER_AUTH_SECRET`, a generated `CONNECTOR_PASSWORD`, `PROD_OWNER_DATABASE_URL` (step-06, role `neondb_owner`, direct, not pooled) and the same `TEST_DATABASE_URL` as step 5 (the `step-05-test` branch).
+3. `npm install`, then `npm test`: **59 passed** against Neon (the test branch is wiped and rebuilt, and the Worker under test connects through a local Hyperdrive binding as the connector).
+4. `npx cf d1 create --name learn-mcp-step-06-auth` (ID in `cloudflare.config.ts`).
+5. `npm run db:migrate -- prod` applied only `0006_connector_role.sql` and `0007_row_level_security.sql` (0001 to 0005 came with the branch).
+6. `npm run db:connector-password -- prod`.
+7. `npm run hyperdrive:create`: config `learn-mcp-step-06-db`, user `stockroom_connector`, `"caching": { "disabled": true }` (ID in `cloudflare.config.ts`).
+8. `npx cf d1 migrations apply <D1 id> --local`, then without `--local` (remote).
+9. Deploy with a temporary secrets file holding only `BETTER_AUTH_SECRET`, deleted right after. The deploy listed four bindings: `AUTH_DB` (D1), `HYPERDRIVE` (Hyperdrive Config), `BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` (hidden). No `DATABASE_URL`: the Worker holds no connection string.
+10. Signed up in Claude (new D1, so a new account and company), found the company ID with `npx cf d1 query <D1 id> --sql "SELECT id, name FROM organization"`, and ran `npm run db:seed -- prod <company id>`: copied 180 demo orders.
+
+Gotcha: in Command Prompt, `<` and `>` redirect input and output, so `npm run db:seed -- prod <company id>` typed literally fails with "The syntax of the command is incorrect". Type only the ID, and copy it rather than retyping (`I` and `l`, `O` and `0` look alike).
+
+How to confirm requests go through Hyperdrive: the Worker has no other way to reach Neon (no connection string binding), and the Cloudflare dashboard's Hyperdrive page for `learn-mcp-step-06-db` shows the queries and connections.
 
 ## Testing in Claude
 
-TODO
+Connector "Stockroom Step 06" in claude.ai.
+
+| Prompt | Tool(s) | Result |
+| --- | --- | --- |
+| "Show me my latest 5 orders, then show the next 5." | `list_orders` | 180 orders, Rs 2,283,636, 4 Jan to 28 Dec 2025; latest 5 (SO-2025-0180 to 0176) and next 5 (0175 to 0171). See `claude.png` |
+| "Create an order for Karachi Foods (orders@karachifoods.example): 3 Green Tea 500g and 2 Floor Cleaner 1L." | `create_order` | Saved WEB-20261211-KNZ9CB: 3 × Rs 715 + 2 × Rs 418 = Rs 2,981, at today's list prices (Green Tea's after the July price rise). See `claude-2.png` |
+| "Give me a sales summary for 2025 by product." | `get_sales_summary` | 180 orders, Rs 2,283,636, Rs 12,687 per order; Sunflower Oil 5L first at Rs 403,000. See `claude-3.png` |
+
+### Improvement round after testing in Claude
+
+Claude's own answers pointed at three real problems, all from one cause or another of "the model only sees part of the result":
+
+1. **No cursor in the text.** `list_orders` put `next_cursor` only in `structuredContent`, and Claude saw just the text, so it worked around it with a date filter (correctly, but it shouldn't have to). Fix: the text now ends with the exact cursor to pass, or "This is the last page." Test added.
+2. **Rows hidden behind "… and 2 more (see structured content)".** The text summary stopped at 12 rows, so 2 of the 14 products were invisible to Claude. Fix: the text lists every row the caller asked for (the limit is at most 50, so it stays small). Test added.
+3. **"Today" in UTC.** At 4 a.m. in Pakistan the UTC date is still yesterday, so the order got 11 December. Fix: `create_order` works out today in `Asia/Karachi`, where Stockroom's customers are (a per-company time zone can come with per-company settings later).
+
+60 tests pass after the fixes.
 
 ## Testing in ChatGPT
 

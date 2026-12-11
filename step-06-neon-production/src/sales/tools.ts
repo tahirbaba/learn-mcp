@@ -27,7 +27,10 @@ const Row = z.record(z.string(), z.unknown());
 
 const text = (t: string) => [{ type: "text" as const, text: t }];
 
-/** Short, readable table for the text summary; the full rows go in structuredContent. */
+/**
+ * The rows as readable text. Some clients show the model only this text, not
+ * structuredContent, so it lists every row the caller asked for (limit is at most 50).
+ */
 function summarize(rows: Record<string, unknown>[], max = 12): string {
   if (rows.length === 0) return "(no rows)";
   const lines = rows.slice(0, max).map((r) => "- " + Object.entries(r).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : String(v)}`).join(", "));
@@ -90,7 +93,7 @@ export function registerSalesTools(server: McpServer, orgId: string): void {
           return { chosenYear, rows };
         });
         return {
-          content: text(`${q.describe} (${result.chosenYear}):\n${summarize(result.rows)}`),
+          content: text(`${q.describe} (${result.chosenYear}):\n${summarize(result.rows, limit)}`),
           structuredContent: { question, description: q.describe, year: result.chosenYear, rows: result.rows },
         };
       } catch (error) {
@@ -133,7 +136,7 @@ export function registerSalesTools(server: McpServer, orgId: string): void {
         };
         return {
           content: text(
-            `${result.chosenYear}: ${totals.orders} orders, Rs ${totals.revenue} revenue, Rs ${totals.average_order_value} per order on average.\nBy ${group_by}:\n${summarize(result.rows)}`,
+            `${result.chosenYear}: ${totals.orders} orders, Rs ${totals.revenue} revenue, Rs ${totals.average_order_value} per order on average.\nBy ${group_by}:\n${summarize(result.rows, limit)}`,
           ),
           structuredContent: { group_by, year: result.chosenYear, totals, rows: result.rows },
         };
@@ -164,7 +167,7 @@ export function registerSalesTools(server: McpServer, orgId: string): void {
         const result = await forTenant(orgId, (db) => compare(db, orgId, topic));
         return {
           content: text(
-            `Flat spreadsheet:\n${summarize(result.flat)}\n\nNormalized tables:\n${summarize(result.normalized)}\n\nAnomalies:\n${result.anomalies.map((a) => `- ${a}`).join("\n")}\n\n${result.explanation}`,
+            `Flat spreadsheet:\n${summarize(result.flat, 20)}\n\nNormalized tables:\n${summarize(result.normalized, 20)}\n\nAnomalies:\n${result.anomalies.map((a) => `- ${a}`).join("\n")}\n\n${result.explanation}`,
           ),
           structuredContent: result,
         };
