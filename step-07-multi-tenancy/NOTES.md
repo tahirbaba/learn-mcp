@@ -99,6 +99,16 @@ Connected as the admin of **Muhammad Tahir Dev's company** (dedicated tier), a s
 
 Both companies show the same demo orders because both were seeded from the same demo company. They are separate copies in separate databases, so a change in one never appears in the other.
 
+## Testing the invitation flow (live)
+
+| Step | Result | Screenshot |
+| --- | --- | --- |
+| In Claude, as the admin of Owais Ahmed's company: invite the ChatGPT user's email as a member | Invitation created, valid for 7 days, with an `/accept-invitation?id=...` link to share by hand (no email is sent) | `invitation.png` |
+| The invitee opens the link in a private window, signs in and accepts **before** their email is verified | Refused: "Email verification required before accepting or rejecting invitation" | `invitation-2.png` |
+| The operator verifies the email by hand in D1 (`UPDATE user SET emailVerified = 1 ...`), and the invitee accepts again | "You've joined the company": the user is now admin of their own company and a member of Owais Ahmed's company | `invitation-3.png` |
+
+Emails are hidden in the screenshots. I stopped here to save time for the next steps: the company picker, a member being refused the admin tools, and a removed member losing access are covered by the automated tests in `test/tenancy/` (89 passing).
+
 ## Reflection
 
 TODO (in my own words: what I learned, what was hard and how I got past it, what I will learn next on my own)
