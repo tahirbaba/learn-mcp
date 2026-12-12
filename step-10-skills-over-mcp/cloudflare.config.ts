@@ -24,14 +24,14 @@ export default defineConfig({
     observability: { enabled: true },
     env: {
       // Auth data only. Created with: npx cf d1 create --name learn-mcp-step-10-auth
-      AUTH_DB: bindings.d1({ id: "00000000-0000-0000-0000-000000000000" }),
+      AUTH_DB: bindings.d1({ id: "520bfb77-6986-49de-855f-50d9be09c8fd" }),
       // The shared database, query caching off. Created with: npm run hyperdrive:create -- shared
-      HYPERDRIVE: bindings.hyperdrive({ id: "00000000000000000000000000000000" }),
+      HYPERDRIVE: bindings.hyperdrive({ id: "29707971e03545fa9c46dd78438bef3d" }),
       // The enterprise company's own database. Created with: npm run hyperdrive:create -- dedicated
-      HYPERDRIVE_ENTERPRISE: bindings.hyperdrive({ id: "00000000000000000000000000000000" }),
+      HYPERDRIVE_ENTERPRISE: bindings.hyperdrive({ id: "e36af64748fb4f02b7a858474d872688" }),
       // Per-company settings cache, keys org:<orgId>:settings (built only by tenantKey).
       // Created with: npx cf kv namespaces create --title learn-mcp-step-10-settings
-      SETTINGS_CACHE: bindings.kv({ id: "00000000000000000000000000000000" }),
+      SETTINGS_CACHE: bindings.kv({ id: "c186e749f569470f98431d9cd34dd0d1" }),
       // Workers AI, for @cf/baai/bge-m3 embeddings (1,024 numbers per text). No ID: the
       // binding belongs to the account. Always remote, even in npm run dev.
       AI: bindings.ai(),
