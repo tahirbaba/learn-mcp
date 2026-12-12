@@ -1,0 +1,17 @@
+{
+  "description": "Twelve questions, six per company: five the company's policies answer (expected document and rule) and one they don't (abstain). Asked in a customer's or salesperson's own words, not the policy's.",
+  "questions": [
+    { "company": "company-a", "question": "How much discount can I offer a brand new customer?", "expect": { "document": "discounts", "line": 1 } },
+    { "company": "company-a", "question": "Can a customer send back a pack of rice they already opened?", "expect": { "document": "returns", "line": 2 } },
+    { "company": "company-a", "question": "When does someone start getting credit instead of paying cash?", "expect": { "document": "credit-terms", "line": 2 } },
+    { "company": "company-a", "question": "Is cooking oil ever discounted?", "expect": { "document": "discounts", "line": 3 } },
+    { "company": "company-a", "question": "How long until the customer gets their money back?", "expect": { "document": "returns", "line": 4 } },
+    { "company": "company-a", "question": "Do we deliver to Gilgit on Sundays?", "expect": "abstain" },
+    { "company": "company-b", "question": "How much discount can I offer a brand new customer?", "expect": { "document": "discounts", "line": 1 } },
+    { "company": "company-b", "question": "A customer opened a packet and wants to return it, what do we give them?", "expect": { "document": "returns", "line": 2 } },
+    { "company": "company-b", "question": "Is there a reward for paying invoices quickly?", "expect": { "document": "credit-terms", "line": 3 } },
+    { "company": "company-b", "question": "Do we give special prices during Eid?", "expect": { "document": "discounts", "line": 5 } },
+    { "company": "company-b", "question": "What is the most a customer can owe us on credit?", "expect": { "document": "credit-terms", "line": 1 } },
+    { "company": "company-b", "question": "What is the warranty on a refrigerator?", "expect": "abstain" }
+  ]
+}
