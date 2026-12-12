@@ -27,7 +27,7 @@ function SalesChart() {
   const { data, error } = useToolResult<Summary>("Stockroom sales chart");
   if (!data) return <Status error={error} loading />;
 
-  const bars = data.rows.map((r) => ({ label: labelOf(r, data.group_by), value: Number(r.revenue ?? 0) }));
+  const bars = data.rows.map((r) => ({ label: labelOf(r, data.group_by), value: Number(r.revenue ?? r.spent ?? 0) }));
   const max = Math.max(1, ...bars.map((b) => b.value));
   const rowHeight = 26;
   const labelWidth = 150;

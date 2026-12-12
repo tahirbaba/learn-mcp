@@ -1,6 +1,6 @@
 # Step 10 notes: Skills over MCP
 
-**Live MCP URL:** TODO (https://learn-mcp-step-10.tahirbaba.workers.dev/mcp once deployed)
+**Live MCP URL:** https://learn-mcp-step-10.tahirbaba.workers.dev/mcp
 
 **Project defence video:** TODO (step 10 is a milestone: add the link here)
 
@@ -34,6 +34,27 @@ The SDK's `SkillsExtension` declares the capability, answers `skills/list` and `
 - `company-playbook` is read inside `forTenant` for the caller's company only. Tests: company A (shared) and company B (dedicated) each see only their own terms through `skills/list`, `skills/get` and `resources/read`; their digests differ; a skill URI with the other company's ID is refused.
 - Every skills result is `cacheScope: "private"`.
 - A member calling `update_company_playbook` gets 403, and the playbook is unchanged.
+
+## Deploy
+
+1. New D1 `learn-mcp-step-10-auth` (auth migrations applied local and remote), new KV `learn-mcp-step-10-notes`.
+2. Neon branch `step-10` from `step-09`; migration `0010_company_playbook.sql` applied to the shared and the dedicated database.
+3. Two Hyperdrive configs (shared and dedicated, caching off) with `npm run hyperdrive:create`.
+4. Deployed with the auth secret from a temporary secrets file, deleted after.
+5. Two users signed up; Muhammad Tahir Dev's company set to the dedicated tier; seed (180 orders each) and policy embeddings run for both companies.
+
+## Live results
+
+| Client | Company | What I asked | Result |
+| --- | --- | --- | --- |
+| Claude | Owais (shared) | set playbook: target 200000, "Desi Ghee is cash only", "1. Owner approves before sending" | `update_company_playbook` saved it word for word (`claude.png`) |
+| Claude | Owais (shared) | do a monthly sales review | "Loaded 3 skills": charts by month, product and customer, then a summary using the 200,000 target, the Desi Ghee cash-only rule and the sign-off checklist (`claude.png`, `claude-2.png`, `claude-3.png`) |
+| ChatGPT | Tahir Dev (dedicated) | set playbook: target 500000, "Sugar max 50 bags per order" | ChatGPT only proposed the change and asked to confirm; nothing was saved (`chatgpt.png`) |
+| ChatGPT | Tahir Dev (dedicated) | what is our company playbook? | Server returned "Not set" for all three fields (`chatgpt-2.png`) |
+
+**Tenant isolation seen live:** Owais's playbook (200000, Desi Ghee) never reached Tahir Dev's company; the server said "Not set". The "Desi Ghee: Cash only (Existing rule retained)" line in ChatGPT's proposal was ChatGPT's own invention, not server data.
+
+**Bug found live and fixed:** the "Sales by customer" chart showed Rs 0 for every customer (`claude-2.png`), because `best_customers` returns `spent`, not `revenue`. `widgets/sales-chart.tsx` now uses `revenue ?? spent` (same fix in step 9). Redeployed after the fix.
 
 ## Client support
 
