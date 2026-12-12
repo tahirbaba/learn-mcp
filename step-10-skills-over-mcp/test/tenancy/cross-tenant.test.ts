@@ -167,9 +167,9 @@ describe.skipIf(!hasTestDb)("tenant isolation across tiers (test/tenancy)", () =
       // every company and hold no data, so there is still no company URI to guess.
       const listed = (await rpc("resources/list", {}, tokenA)).result as { resources: { uri: string }[] };
       expect(listed.resources.map((r) => r.uri).sort()).toEqual([
-        "ui://stockroom/order-form.html",
-        "ui://stockroom/orders-table.html",
-        "ui://stockroom/sales-chart.html",
+        "ui://stockroom/v2/order-form.html",
+        "ui://stockroom/v2/orders-table.html",
+        "ui://stockroom/v2/sales-chart.html",
       ]);
       for (const [method, params] of [
         ["resources/read", { uri: `stockroom://orders/${bob.orgId}` }],

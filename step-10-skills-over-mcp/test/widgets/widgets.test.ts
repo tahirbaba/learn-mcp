@@ -23,8 +23,8 @@ describe("widget pages", () => {
     ["orders-table", "Orders"],
     ["sales-chart", "Sales by"],
     ["order-form", "New order"],
-  ])("serves ui://stockroom/%s.html as one self-contained MCP App page", async (name) => {
-    const uri = `ui://stockroom/${name}.html`;
+  ])("serves ui://stockroom/v2/%s.html as one self-contained MCP App page", async (name) => {
+    const uri = `ui://stockroom/v2/${name}.html`;
     const body = await rpc("resources/read", { uri }, token);
     const [page] = (body.result as { contents: { uri: string; mimeType: string; text: string }[] }).contents;
     expect(page!.uri).toBe(uri);
@@ -39,12 +39,12 @@ describe("widget pages", () => {
     const { tools } = (await rpc("tools/list", {}, token)).result as { tools: Tool[] };
     const linked = Object.fromEntries(tools.filter((t) => t._meta?.ui?.resourceUri).map((t) => [t.name, t._meta!.ui!.resourceUri]));
     expect(linked).toEqual({
-      list_orders: "ui://stockroom/orders-table.html",
-      get_sales_summary: "ui://stockroom/sales-chart.html",
-      open_order_form: "ui://stockroom/order-form.html",
+      list_orders: "ui://stockroom/v2/orders-table.html",
+      get_sales_summary: "ui://stockroom/v2/sales-chart.html",
+      open_order_form: "ui://stockroom/v2/order-form.html",
     });
     // The older flat key too, for hosts that still read it.
-    expect(tools.find((t) => t.name === "list_orders")?._meta?.["ui/resourceUri"]).toBe("ui://stockroom/orders-table.html");
+    expect(tools.find((t) => t.name === "list_orders")?._meta?.["ui/resourceUri"]).toBe("ui://stockroom/v2/orders-table.html");
   });
 });
 
