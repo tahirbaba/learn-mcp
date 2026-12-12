@@ -25,17 +25,17 @@ export default defineConfig({
       // Auth data only: users, sessions, companies, members, invitations, OAuth clients,
       // keys, and the tenant table (which tier each company is on).
       // Created with: npx cf d1 create --name learn-mcp-step-07-auth
-      AUTH_DB: bindings.d1({ id: "00000000-0000-0000-0000-000000000000" }),
+      AUTH_DB: bindings.d1({ id: "a20907fa-25fd-400a-b39c-afecbb43249a" }),
       // The shared database, with query caching off (a cache keyed on query text can't
       // see which company a transaction is for). Created with: npm run hyperdrive:create -- shared
       // Locally (npm run dev), the .env line CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
-      HYPERDRIVE: bindings.hyperdrive({ id: "00000000000000000000000000000000" }),
+      HYPERDRIVE: bindings.hyperdrive({ id: "822144b792ae49c1801e28bac5df06c6" }),
       // The enterprise company's own database. Created with: npm run hyperdrive:create -- dedicated
       // Locally, the .env line CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE.
-      HYPERDRIVE_ENTERPRISE: bindings.hyperdrive({ id: "00000000000000000000000000000000" }),
+      HYPERDRIVE_ENTERPRISE: bindings.hyperdrive({ id: "182a137d7b22457aa38a3804f5a2b11b" }),
       // Per-company settings cache, keys org:<orgId>:settings (built only by tenantKey).
       // Created with: npx cf kv namespaces create --title learn-mcp-step-07-settings
-      SETTINGS_CACHE: bindings.kv({ id: "00000000000000000000000000000000" }),
+      SETTINGS_CACHE: bindings.kv({ id: "5388a541932d4dfdb47fe23961d53ed3" }),
       // The Worker's public URL. Not a secret.
       BETTER_AUTH_URL: bindings.text("https://learn-mcp-step-07.tahirbaba.workers.dev"),
       // Secret: set by you, never by Claude, and never committed.
