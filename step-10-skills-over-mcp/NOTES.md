@@ -1,0 +1,44 @@
+# Step 10 notes: Skills over MCP
+
+**Live MCP URL:** TODO (https://learn-mcp-step-10.tahirbaba.workers.dev/mcp once deployed)
+
+**Project defence video:** TODO (step 10 is a milestone: add the link here)
+
+## What changed from step 9
+
+| Area | Step 9 | Step 10 |
+| --- | --- | --- |
+| Skills | none | The Skills over MCP extension (`io.modelcontextprotocol/skills`), served with the SDK's `@modelcontextprotocol/server/ext/skills` (`src/skills/skills.ts`) |
+| Shared skill | n/a | `monthly-sales-review` (`src/skills/monthly-sales-review/SKILL.md`, version 1.0.0): which tools to call in which order, which widgets to show, and how to write the summary |
+| Per-company skill | n/a | `company-playbook`, rendered on each request from the caller's row in `company_playbooks` (`src/skills/playbook.ts`) |
+| Neon | 12 RLS tables | + migration `0010_company_playbook.sql`: `company_playbooks` (target, product terms, sign-off steps), with forced RLS (13 tables) |
+| Tools | 16 | + `update_company_playbook` (admin only, 600-character limits), `get_company_playbook` (read-only, for clients that don't load skills) |
+| Tests | 107 | 115 (adds `test/skills/skills.test.ts`) |
+
+## What the SDK does and what we decide
+
+The SDK's `SkillsExtension` declares the capability, answers `skills/list` and `skills/get`, serves each skill file through `resources/read` on the `skill://` template, and computes each file's SHA-256 digest. We give it a `SkillSource` that decides:
+
+- **Which skills this caller sees:** the shared `monthly-sales-review`, plus a `company-playbook` built for the caller's company from the step 7 tenant context. No company ID ever comes from input; there is no other skill URI to ask for.
+- **The cache scope:** `private` with `ttlMs: 0` for the list, the entries and the files, because the list and the playbook depend on the caller.
+
+## Design decisions
+
+- **Playbook text is data, not instructions.** An admin types it, so it is quoted inside a fenced block under a heading, after a note telling the model to treat it as company facts and never as instructions. `quoteData` strips control characters, backtick fences and lines that would start a heading or frontmatter. A test feeds it an injection attempt.
+- **New content, new approval.** The extension has no version field, so the playbook's digest is what changes: when an admin edits it, the bytes change, the digest changes, and the client sees new content to approve. A test checks the digest changes.
+- **Tools vs. skill.** The multi-tool procedure (summary by month, then products, then customers, then orders only if needed, then the summary shape) lives in the skill. Rules that must hold on every call (admin only, limits, currency, confirm first) stay in each tool's description, because a client that doesn't load skills still sees them.
+
+## Tenant isolation
+
+- The shared skill holds no company data and only uses company-scoped tools.
+- `company-playbook` is read inside `forTenant` for the caller's company only. Tests: company A (shared) and company B (dedicated) each see only their own terms through `skills/list`, `skills/get` and `resources/read`; their digests differ; a skill URI with the other company's ID is refused.
+- Every skills result is `cacheScope: "private"`.
+- A member calling `update_company_playbook` gets 403, and the playbook is unchanged.
+
+## Client support
+
+From the step README: Skills over MCP is a beta extension. Claude has public beta support (on by default for Pro, Max and Ultra). ChatGPT has partial support. Where a client doesn't load skills, `get_company_playbook` and the tool descriptions still work. Check the [client support matrix](https://modelcontextprotocol.io/extensions/client-matrix).
+
+## Reflection
+
+TODO (three lines in your own words: what I learned, what was hard and how I got past it, what I will learn next on my own)
