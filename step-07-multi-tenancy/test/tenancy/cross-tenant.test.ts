@@ -85,6 +85,15 @@ describe.skipIf(!hasTestDb)("tenant isolation across tiers (test/tenancy)", () =
       expect(b.summary.matching_orders).toBe(await orderCount(bob.orgId, "dedicated"));
     });
 
+    it("list_my_companies says which tier the current company is on, in its text too", async () => {
+      const a = await callTool("list_my_companies", {}, tokenA);
+      const b = await callTool("list_my_companies", {}, tokenB);
+      expect(allText(a)).toMatch(/shared database/);
+      expect(allText(b)).toMatch(/dedicated database/);
+      expect(a.structuredContent?.current_tier).toBe("shared");
+      expect(b.structuredContent?.current_tier).toBe("dedicated");
+    });
+
     it("works the same for every tool on the dedicated tier (no tool knows its tier)", async () => {
       for (const [name, args] of [
         ["get_sales_summary", { group_by: "month" }],

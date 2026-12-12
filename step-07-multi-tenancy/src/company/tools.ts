@@ -75,6 +75,10 @@ export function registerCompanyTools(server: McpServer, ctx: TenantContext): voi
       const t =
         `You belong to ${companies.length} compan${companies.length === 1 ? "y" : "ies"}:\n${lines.join("\n")}\n\n` +
         `This connection works in ${current?.name ?? "one company"} only. ` +
+        // Said in the text too, not only in structuredContent: a model often answers from the text.
+        (ctx.tier === "dedicated"
+          ? "Its data is kept in its own dedicated database (enterprise tier). "
+          : "Its data is kept in the shared database, kept apart from other companies by row-level security (shared tier). ") +
         (companies.length > 1
           ? "To work in another one, disconnect and reconnect this server, then choose that company on the sign-in page."
           : "");
