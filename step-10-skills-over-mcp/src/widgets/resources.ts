@@ -15,10 +15,17 @@ import orderForm from "../../widgets/dist/order-form.html?raw";
 import ordersTable from "../../widgets/dist/orders-table.html?raw";
 import salesChart from "../../widgets/dist/sales-chart.html?raw";
 
+/**
+ * Hosts cache a widget page by its URI, so a fixed widget can keep showing the
+ * old page (Claude kept the Rs 0 customer chart after the fix was deployed).
+ * Bump this version whenever a widget changes, so hosts fetch the new page.
+ */
+const WIDGET_VERSION = "v2";
+
 export const WIDGETS = {
-  ordersTable: "ui://stockroom/orders-table.html",
-  salesChart: "ui://stockroom/sales-chart.html",
-  orderForm: "ui://stockroom/order-form.html",
+  ordersTable: `ui://stockroom/${WIDGET_VERSION}/orders-table.html`,
+  salesChart: `ui://stockroom/${WIDGET_VERSION}/sales-chart.html`,
+  orderForm: `ui://stockroom/${WIDGET_VERSION}/order-form.html`,
 } as const;
 
 const PAGES: { uri: string; title: string; description: string; html: string }[] = [
