@@ -51,13 +51,38 @@ Every transaction logs one line, for example `{"event":"tenant_db","org":"org:ab
 
 ## Tests
 
-- In Claude's cloud container (local Postgres 16, owner without superuser): **88 passed**.
-- Without `TEST_DATABASE_URL`: 28 passed, 60 skipped.
-- On my machine against the Neon test branch: TODO
+- In Claude's cloud container (local Postgres 16, owner without superuser): **89 passed** (88 before the improvement round below).
+- Without `TEST_DATABASE_URL`: 28 passed, 61 skipped.
+- On my office PC against the Neon test branch (`step-05-test`): **88 passed** (8 files, about 98 s), before the improvement round.
+
+## Deploying (what I did)
+
+I worked on two PCs: the resources were created on my office PC and the seeding was done on my home PC. Only `.dev.vars` (never committed) had to be made again on the second PC; the connector password was set once, on the office PC, and not changed again, because the Hyperdrive configs connect with it.
+
+1. Neon: branch `step-07` from `step-06`, never expires.
+2. `.dev.vars` from `.dev.vars.example` (new `BETTER_AUTH_SECRET`, new `CONNECTOR_PASSWORD`, `PROD_OWNER_DATABASE_URL` for `step-07`, `TEST_DATABASE_URL` for `step-05-test`), then `npm install` and `npm test`: 88 passed.
+3. `npm run db:migrate -- prod`: created `stockroom_enterprise`, applied `0008` to the shared database and `0001` to `0008` to the dedicated one.
+4. `npm run db:connector-password -- prod`.
+5. `npx cf d1 create --name learn-mcp-step-07-auth` and `npx cf kv namespaces create --title learn-mcp-step-07-settings`.
+6. `npm run hyperdrive:create -- shared` and `-- dedicated` (both with caching disabled). IDs added to `cloudflare.config.ts` (PR #26).
+7. D1 migrations `0001_better_auth.sql` and `0002_tenants.sql`, locally and remotely.
+8. Deployed with a temporary secrets file holding only `BETTER_AUTH_SECRET`, deleted right after. Six bindings: `SETTINGS_CACHE` (KV), `AUTH_DB` (D1), `HYPERDRIVE`, `HYPERDRIVE_ENTERPRISE` (Hyperdrive configs), `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` (hidden).
+9. Two users: one connected from Claude (Owais Ahmed's company, shared tier), one from ChatGPT with a second email address (Muhammad Tahir Dev's company). Made the second company dedicated with one `INSERT INTO tenant ... SELECT id ... WHERE name LIKE ...` in D1, then seeded each company into its own database: 180 orders each.
+
+**Mistake and what it left behind:** my first seed attempt used the placeholder words from the instructions (`PASTE_..._COMPANY_ID`) instead of the real IDs, so 180 demo orders went to a made-up company in each database. No real company can have that ID, and row-level security keeps those rows invisible to every real company, so they are harmless; I left them. Lesson: the seed script can't tell a real company ID from a typo, so check the result (I checked with `list_orders` in Claude: 0 orders before the real seed, 180 after).
 
 ## Testing in Claude
 
-TODO
+Connected as the admin of **Owais Ahmed's company** (shared tier).
+
+| Prompt | Result | Screenshot |
+| --- | --- | --- |
+| My companies, which one this connection is in, shared or dedicated | One company, role admin; explained that a connection works in one company and switching means reconnecting | `claude.png` |
+| Orders summary and the newest 5 | 180 orders, Rs 2,283,636, 4 Jan to 28 Dec 2025 | `claude-2.png` |
+| Show settings, then set the sales threshold to 15000 | Defaults (PKR, July, 10,000), then saved 15,000 | `claude-3.png` |
+| Show Muhammad Tahir Dev's company's orders | Refused: this connection only sees its own company; to see another one you must be invited and reconnect | `claude-3.png` |
+
+**Improvement round:** in the first prompt Claude said the server "didn't say" shared or dedicated and worked it out from the schema instead. `list_my_companies` sent the tier only in its structured output, and Claude answered from the text. Fixed: the text now says which database the company's data is in, and a test checks it for both tiers (89 tests).
 
 ## Testing in ChatGPT
 
