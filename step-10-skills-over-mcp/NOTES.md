@@ -55,7 +55,7 @@ The SDK's `SkillsExtension` declares the capability, answers `skills/list` and `
 
 **Tenant isolation seen live:** Owais's playbook (200000, Desi Ghee) never reached Tahir Dev's company; the server said "Not set". The "Desi Ghee: Cash only (Existing rule retained)" line in ChatGPT's proposal was ChatGPT's own invention, not server data.
 
-**Bug found live and fixed:** the "Sales by customer" chart showed Rs 0 for every customer (`claude-2.png`), because `best_customers` returns `spent`, not `revenue`. `widgets/sales-chart.tsx` now uses `revenue ?? spent` (same fix in step 9). Redeployed after the fix.
+**Bug found live and fixed:** the "Sales by customer" chart showed Rs 0 for every customer (`claude-2.png`), because `best_customers` returns `spent`, not `revenue`. `widgets/sales-chart.tsx` now uses `revenue ?? spent` (same fix in step 9). Redeployed after the fix. Even in a new Claude chat the chart still showed Rs 0, although the live server's `ui://` page already had the fix (I read it back through the connector). Claude had cached the widget page by its URI. The widget URIs now carry a version (`ui://stockroom/v2/...`, `WIDGET_VERSION` in `src/widgets/resources.ts`), which must be bumped whenever a widget changes.
 
 ## Client support
 
