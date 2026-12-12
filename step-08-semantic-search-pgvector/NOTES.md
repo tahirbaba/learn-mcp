@@ -52,7 +52,19 @@
 | Embedder | Threshold | Found in top three | Correct abstentions |
 | --- | --- | --- | --- |
 | test (CI) | 0.1 | 9/10 | 2/2 |
-| bge-m3 | TODO | TODO | TODO |
+| bge-m3 (live) | **0.5** | **10/10** | **2/2** |
+
+**Why 0.5** ([eval-real.png](eval-real.png), `npm run eval:retrieval -- real`): the two off-topic questions scored 0.410 (Gilgit delivery) and 0.470 (refrigerator warranty), and the lowest top match for an answerable question was 0.582. So 0.5 sits in the gap with room on both sides:
+
+| Threshold | Found in top three | Correct abstentions |
+| --- | --- | --- |
+| 0.40 | 10/10 | 0/2 (answers off-topic questions) |
+| 0.45 | 10/10 | 1/2 |
+| **0.50** | **10/10** | **2/2** |
+| 0.55 | 10/10 | 2/2 |
+| 0.60 | 6/10 (starts missing real rules) | 2/2 |
+
+I kept 0.5 rather than 0.55 because it is further from the 0.582 answer and still above both off-topic scores. These numbers are now the bge-m3 floor in `evals/baseline.json`: a later change that drops below them fails the eval.
 
 ## Tested in Claude and ChatGPT
 
