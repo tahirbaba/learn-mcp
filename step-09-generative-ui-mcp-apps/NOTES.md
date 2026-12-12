@@ -1,6 +1,6 @@
 # Step 09 notes: generative UI with MCP Apps widgets
 
-**Live MCP URL:** TODO (https://learn-mcp-step-09.tahirbaba.workers.dev/mcp once deployed)
+**Live MCP URL:** https://learn-mcp-step-09.tahirbaba.workers.dev/mcp
 
 ## What changed from step 8
 
@@ -39,6 +39,26 @@
 
 - `npm test`: 107 passed (container, Postgres 16 with pgvector).
 - Each widget driven in Chromium through a test host built with the ext-apps `AppBridge`: the table rendered and **Load more** called `list_orders` with the cursor; the chart drew one bar per month; the form called `create_order` with the chosen customer and lines and showed the saved order. No errors in the console.
+
+## Deploying (what I did, on the home PC)
+
+1. Neon branch `step-09` from `step-08`; `.dev.vars` copied from step 8 with a new `BETTER_AUTH_SECRET` and `PROD_OWNER_DATABASE_URL` for `step-09` (the connector password came with the branch). `npm install`, `npm test`: **107 passed**.
+2. Created D1 `learn-mcp-step-09-auth`, KV `learn-mcp-step-09-settings` and both Hyperdrive configs (caching off); IDs in `cloudflare.config.ts`.
+3. D1 migrations (local, then remote). `npm run deploy -- --secrets-file <temporary file with only BETTER_AUTH_SECRET>` (it builds the widgets first), then deleted the file.
+4. Signed up the two users in Claude and ChatGPT, made Muhammad Tahir Dev's company dedicated (D1 `tenant` row, looked up by name), checked both company IDs against D1 before seeding, then `npm run db:seed` (180 orders each) and `npm run embed` (company-a shared, company-b dedicated).
+
+## Tested in Claude and ChatGPT
+
+| Request | Claude (Owais Ahmed's company, shared) | ChatGPT (Muhammad Tahir Dev's company, dedicated) |
+| --- | --- | --- |
+| "show me my latest orders" | `list_orders` rendered the **OrdersTable** widget: 180 matching orders, 20 shown ([claude.png](claude.png)) | Same widget rendered in ChatGPT ([chatgpt.png](chatgpt.png)) |
+| "how did sales go month by month?" | `get_sales_summary` rendered the **SalesChart** widget, one bar per month ([claude-2.png](claude-2.png)) | Same chart rendered in ChatGPT ([chatgpt-2.png](chatgpt-2.png)) |
+
+The same widget bundle rendered in both clients with no client-specific code. Both companies were seeded from the same demo data, so their numbers match; the separation between them is proven by the tests above (`test/widgets/` and the cross-tenant suite), not by these screenshots.
+
+Differences between clients: Claude shows the widget with the tool name and an "Unverified" badge; ChatGPT shows "Opened List orders" and then adds its own summary cards and a text table under the widget. The widgets themselves looked the same.
+
+Not tested live yet: the OrderForm widget (`open_order_form`, saving through `create_order`). It was tested in the container's test host only.
 
 ## Reflection
 
