@@ -51,6 +51,7 @@ The SDK's `SkillsExtension` declares the capability, answers `skills/list` and `
 | Claude | Owais (shared) | do a monthly sales review | "Loaded 3 skills": charts by month, product and customer, then a summary using the 200,000 target, the Desi Ghee cash-only rule and the sign-off checklist (`claude.png`, `claude-2.png`, `claude-3.png`) |
 | ChatGPT | Tahir Dev (dedicated) | set playbook: target 500000, "Sugar max 50 bags per order" | ChatGPT only proposed the change and asked to confirm; nothing was saved (`chatgpt.png`) |
 | ChatGPT | Tahir Dev (dedicated) | what is our company playbook? | Server returned "Not set" for all three fields (`chatgpt-2.png`) |
+| ChatGPT | Tahir Dev (dedicated) | haan save karo, then asked again | Saved: target 500,000, "Sugar: Maximum 50 bags per order", sign-off not set. Asking again returned the same values, with nothing from Owais's company (`chatgpt-3.png`) |
 
 **Tenant isolation seen live:** Owais's playbook (200000, Desi Ghee) never reached Tahir Dev's company; the server said "Not set". The "Desi Ghee: Cash only (Existing rule retained)" line in ChatGPT's proposal was ChatGPT's own invention, not server data.
 
