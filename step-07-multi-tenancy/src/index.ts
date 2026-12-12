@@ -1,0 +1,107 @@
+/**
+ * Step 07: Stockroom's sales MCP server, multi-tenant by design. Sign-in in D1; business
+ * data in Neon, reached through Hyperdrive as a least-privilege role with row-level
+ * security. Shared-tier companies use the shared database, an enterprise company its own.
+ *
+ * Routes:
+ * - /mcp                    The MCP server. Needs a valid access token (else 401 with
+ *                           discovery info, so the client starts the sign-in).
+ * - /.well-known/...        OAuth discovery documents (served by Better Auth).
+ * - /api/auth/...           Better Auth: sign-in, OAuth authorize/token, JWKS.
+ * - /login, /select-company, /consent   The sign-in pages.
+ * - /accept-invitation      Where an invited person accepts an invitation (step 7).
+ *
+ * Same shape as before: the MCP handler is created once at module level, and the
+ * factory builds a fresh McpServer for every request, for one tenant context.
+ */
+import { requireMcpAuth } from "@better-auth/mcp";
+import { McpServer } from "@modelcontextprotocol/server";
+import type { McpRequestContext } from "@modelcontextprotocol/server";
+import { createMcpHandler } from "agents/mcp/server";
+import { auth, ISSUER, MCP_RESOURCE } from "./auth/auth";
+import { acceptInvitationPage, consentPage, loginPage, selectCompanyPage } from "./auth/pages";
+import { registerCompanyTools } from "./company/tools";
+import { registerOrderTools } from "./orders/tools";
+import { registerSalesTools } from "./sales/tools";
+import { resolveTenant, type TenantContext } from "./tenant/context";
+
+/**
+ * Builds a brand-new MCP server for one request and one tenant context. The context
+ * arrives through the SDK's authInfo, which only /mcp's auth check below sets.
+ */
+export function buildServer(request: McpRequestContext): McpServer {
+  const tenant = request.authInfo?.extra?.tenant as TenantContext | undefined;
+  // Defence in depth: /mcp never reaches here without a tenant context.
+  if (!tenant) throw new Error("No tenant context for this MCP request.");
+
+  const server = new McpServer({ name: "stockroom-sales", title: "Stockroom Sales", version: "7.0.0" });
+  // Every handler gets the same context. The company comes only from the verified token;
+  // forTenant(tenant) picks the company's database and sets it for row-level security.
+  registerSalesTools(server, tenant);
+  registerOrderTools(server, tenant);
+  registerCompanyTools(server, tenant);
+  return server;
+}
+
+// Created once at module level. It holds no request data: only the factory and options.
+const mcpHandler = createMcpHandler(buildServer, { route: "/mcp" });
+
+/**
+ * /mcp: Better Auth verifies the bearer token (signature, issuer, audience = this
+ * server's /mcp URL, expiry). Then resolveTenant looks up the user's CURRENT membership,
+ * role and the company's tier, once for this request.
+ */
+const protectedMcp = requireMcpAuth(
+  auth,
+  async (request, claims) => {
+    const tenant = await resolveTenant(claims);
+    if (!tenant) {
+      return Response.json(
+        {
+          jsonrpc: "2.0",
+          id: null,
+          error: {
+            code: -32001,
+            message:
+              "Forbidden: you are not a member of the company this connection was made for. Reconnect the server to choose a company you belong to.",
+          },
+        },
+        { status: 403 },
+      );
+    }
+    return mcpHandler.fetch(request, {
+      authInfo: {
+        token: "verified", // the raw token isn't needed downstream, so it isn't passed on
+        clientId: tenant.clientId,
+        scopes: typeof claims.scope === "string" ? claims.scope.split(" ") : [],
+        expiresAt: typeof claims.exp === "number" ? claims.exp : undefined,
+        resource: new URL(MCP_RESOURCE),
+        extra: { tenant },
+      },
+    });
+  },
+  { resource: MCP_RESOURCE, issuer: ISSUER },
+);
+
+export default {
+  async fetch(request): Promise<Response> {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (path === "/mcp") return protectedMcp(request);
+    if (path.startsWith("/api/auth/") || path.startsWith("/.well-known/")) return auth.handler(request);
+    if (request.method === "GET") {
+      if (path === "/login") return loginPage();
+      if (path === "/select-company") return selectCompanyPage();
+      if (path === "/consent") return consentPage(url);
+      if (path === "/accept-invitation") return acceptInvitationPage();
+      if (path === "/") {
+        return new Response(
+          "Stockroom MCP server (step 07: multi-tenant sales data on Neon). Connect your MCP client to /mcp.\n",
+          { headers: { "content-type": "text/plain; charset=utf-8" } },
+        );
+      }
+    }
+    return new Response("Not found", { status: 404 });
+  },
+} satisfies ExportedHandler<Env>;

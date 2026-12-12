@@ -10,7 +10,7 @@
 | Database role | `neondb_owner` (owns everything, could drop tables or turn security off) | `stockroom_connector`: reads and writes business rows only, `NOBYPASSRLS`, owns nothing |
 | Company filter | `WHERE org_id = $1` in every query | The same, **plus** row-level security forced on every business table |
 | Tools | 3 read-only sales tools | + `list_orders` (filters, cursor pages, summary), `get_sales_summary`, `create_order` (one transaction) |
-| Branches | `step-05` | `step-06` (production, behind Hyperdrive) and `step-06-dev` (for `npm run dev`) |
+| Branches | `step-05` | `step-06` (production, behind Hyperdrive). I didn't create a separate `step-06-dev` branch: I tested on the deployed server, and the tests used the throwaway `step-05-test` branch |
 
 ## Two roles
 
