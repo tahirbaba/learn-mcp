@@ -33,11 +33,21 @@ export function cfEmbed(texts: string[]): number[][] {
   const vectors: number[][] = [];
   for (let start = 0; start < texts.length; start += BATCH) {
     const batch = texts.slice(start, start + BATCH);
-    const run = spawnSync(process.execPath, [cf, "ai", "run", "@cf/baai/bge-m3", "--body", JSON.stringify({ text: batch })], {
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-    });
-    const found = run.status === 0 ? vectorsIn(run.stdout) : null;
+    // A network hiccup ("fetch failed") is common on home connections, so try up to 3 times.
+    let run = spawnSync(process.execPath, ["--version"], { encoding: "utf8" });
+    let found: number[][] | null = null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      run = spawnSync(process.execPath, [cf, "ai", "run", "@cf/baai/bge-m3", "--body", JSON.stringify({ text: batch })], {
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+      });
+      found = run.status === 0 ? vectorsIn(run.stdout) : null;
+      if (found) break;
+      if (attempt < 3) {
+        console.error(`  cf ai run failed (attempt ${attempt} of 3), retrying in 3 seconds...`);
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3000);
+      }
+    }
     if (!found || found.length !== batch.length || found.some((v) => v.length !== DIMENSIONS)) {
       console.error(run.stdout.slice(0, 2000), run.stderr.slice(0, 2000));
       throw new Error("cf ai run didn't return one 1,024-number vector per text. Are you logged in (npx cf auth login)?");

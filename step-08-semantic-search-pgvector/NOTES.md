@@ -1,6 +1,6 @@
 # Step 08 notes: search by meaning with pgvector
 
-**Live MCP URL:** TODO (https://learn-mcp-step-08.tahirbaba.workers.dev/mcp once deployed)
+**Live MCP URL:** https://learn-mcp-step-08.tahirbaba.workers.dev/mcp
 
 **Project defence video:** TODO (step 8 is a milestone: add the link here)
 
@@ -34,6 +34,17 @@
 | Hyperdrive | `learn-mcp-step-08-db` (shared), `learn-mcp-step-08-enterprise-db` (dedicated), caching off |
 | Workers AI | `AI` binding, model `@cf/baai/bge-m3` |
 
+## Deploying (what I did, on the home PC)
+
+1. Neon branch `step-08` from `step-07`.
+2. `.dev.vars` copied from step 7, with a new `BETTER_AUTH_SECRET`, a new `CONNECTOR_PASSWORD` (set only on the `step-08` branch) and `PROD_OWNER_DATABASE_URL` for `step-08`. `npm install`, `npm test`: **100 passed** (with the test database on Neon, so pgvector was tested on Neon too).
+3. `npm run db:migrate -- prod`: `0009_search_by_meaning.sql` applied to both `neondb` and `stockroom_enterprise`. `npm run db:connector-password -- prod`.
+4. Created D1 `learn-mcp-step-08-auth`, KV `learn-mcp-step-08-settings` and both Hyperdrive configs (caching off); IDs in `cloudflare.config.ts`.
+5. D1 migrations (local, then remote). Deployed with a temporary secrets file holding only `BETTER_AUTH_SECRET`, deleted right after. Bindings: `SETTINGS_CACHE`, `AUTH_DB`, `HYPERDRIVE`, `HYPERDRIVE_ENTERPRISE`, `AI`, `EMBEDDER` (`bge-m3`), `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`.
+6. Signed up two users: Owais Ahmed's company (shared) and Muhammad Tahir Dev's company, made dedicated with one row in the D1 `tenant` table (looked up by name, so no ID was typed by hand).
+7. `npm run db:seed`: 180 orders into each company (shared and dedicated databases).
+8. `npm run embed`: Owais's company got policy set `company-a` (14 rules) and Tahir Dev's company got `company-b` (13 rules), plus 15 product descriptions each, all with real bge-m3 embeddings.
+
 ## Retrieval (evals/retrieval.json)
 
 12 questions, 6 per company: 5 the policies answer and 1 they don't.
@@ -42,6 +53,19 @@
 | --- | --- | --- | --- |
 | test (CI) | 0.1 | 9/10 | 2/2 |
 | bge-m3 | TODO | TODO | TODO |
+
+## Tested in Claude and ChatGPT
+
+The same two questions in each client. The two companies have different discount rules, so the answers prove each search reads only its own company's policies.
+
+| Question | Claude (Owais Ahmed's company, shared, `company-a`) | ChatGPT (Muhammad Tahir Dev's company, dedicated, `company-b`) |
+| --- | --- | --- |
+| How much discount can I give a new customer? | **10%**, cited as (Discounts, rule 1), plus Discounts rule 2 and Credit terms rule 1 ([claude.png](claude.png)) | **15%**, cited as Discounts rules 1 and 2 ([chatgpt.png](chatgpt.png)) |
+| Do we deliver to Gilgit on Sundays? | Abstained: the policies don't cover delivery | Abstained: "Not covered in company policy" ([chatgpt-2.png](chatgpt-2.png)) |
+
+Live check through the connector: the new-customer question scored **0.721** on Discounts rule 1 (threshold 0.5), and the Gilgit question returned `abstained: true`.
+
+One thing I noticed: ChatGPT added a general tip from the web (Shopify) under its policy answer. The tool's answer itself was correct and cited; the extra tip came from ChatGPT, not from the server.
 
 ## Tenant isolation
 
