@@ -86,7 +86,18 @@ Connected as the admin of **Owais Ahmed's company** (shared tier).
 
 ## Testing in ChatGPT
 
-TODO
+Connected as the admin of **Muhammad Tahir Dev's company** (dedicated tier), a second account made with a different email address. ChatGPT answered in Urdu.
+
+| Prompt | Result | Screenshot |
+| --- | --- | --- |
+| My companies, which one this connection is in, shared or dedicated | One company, role admin, **Dedicated** (the improvement round's text fix at work) | `chatgpt.png`, `chatgpt-2.png` |
+| Orders summary and the newest 5 | 180 orders, Rs 2,283,636, from the dedicated database | `chatgpt-2.png`, `chatgpt-3.png` |
+| Change the currency to USD and the fiscal year start to January | ChatGPT showed old and new values and asked me to confirm first; then saved USD and January | `chatgpt-4.png`, `chatgpt-5.png` |
+| Show Owais Ahmed's company's orders | Refused: not in this user's companies; reconnect and choose it (only possible as a member) | `chatgpt-6.png` |
+
+**Cross-tenant check after the ChatGPT test:** I asked the Claude connection (Owais Ahmed's company) for its settings straight after ChatGPT changed its own company's: still PKR, July, 15,000. The update reached only the dedicated company's row and cleared only its KV key (`org:<its id>:settings`).
+
+Both companies show the same demo orders because both were seeded from the same demo company. They are separate copies in separate databases, so a change in one never appears in the other.
 
 ## Reflection
 
