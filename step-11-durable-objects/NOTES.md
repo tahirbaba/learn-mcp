@@ -1,6 +1,6 @@
 # Step 11 notes: Durable Objects
 
-**Live MCP URL:** TODO (https://learn-mcp-step-11.tahirbaba.workers.dev/mcp once deployed)
+**Live MCP URL:** https://learn-mcp-step-11.tahirbaba.workers.dev/mcp
 
 ## What changed from step 10
 
@@ -31,6 +31,15 @@
 - Object name `org:<orgId>:user:<userId>`: the same user ID in two companies gets two objects (tested).
 - Company B's `view_draft` never sees company A's draft (tested through `/mcp`).
 - `submit_draft` saves through `saveOrder`, so row-level security and the `org_id = $1` checks still apply. The cross-tenant suite still passes.
+
+## Live results
+
+| Client (company, tier) | What happened | Screenshot |
+| --- | --- | --- |
+| Claude (Owais, shared) | Draft built over several messages (3 Green Tea, then 2 Sugar, then the customer). Submitted as `WEB-20261213-EPZJDM`, Rs 2,497; draft emptied | `claude.png`, `claude-2.png`, `claude-3.png` |
+| ChatGPT (Tahir Dev, dedicated) | Draft built over several messages and submitted as `WEB-20261213-PZVWHN`, Rs 2,497, "Draft cleared" | `chatgpt.png` |
+| ChatGPT rate limit | 25 `add_to_draft` calls one after another: calls 1 to 20 succeeded, 21 to 25 failed with "Rate limit reached: at most 20 changes per minute for each user ... Wait 25 seconds" | `chatgpt-2.png`, `chatgpt-3.png` |
+| Claude rate limit | 25 calls all succeeded: Claude's calls were spread over more than a minute, so the sliding window never held more than 20. The limit itself is proven by ChatGPT above and by the test that fires 30 truly simultaneous calls (exactly 20 pass) | `claude-3.png` (bottom) |
 
 ## Reflection
 
