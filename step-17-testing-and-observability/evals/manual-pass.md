@@ -1,17 +1,17 @@
 # Manual pass (claude.ai and ChatGPT)
 
-Each prompt typed into a new chat with only the Stockroom Step 17 connector on. Write **pass** when the client called the expected tool (and showed the widget, where there is one), otherwise **fail: what it did**. Write prompts (p20 to p29) change test data: run them on the test company only.
+Each prompt typed into a new chat with only the Stockroom Step 17 connector on. Write **pass** when the client called the expected tool (and showed the widget, where there is one), otherwise **fail: what it did**. Run 2026-12-13, typed in the learner's own words ("latest orders dikhao", "2025 ki monthly sales summary do", "returns ki policy kya hai?"). Blank rows were not run (see NOTES.md). Write prompts (p20 to p29) change test data: run them on the test company only.
 
 | ID | Prompt | Expected tool | Widget | Claude | ChatGPT |
 | --- | --- | --- | --- | --- | --- |
-| p01 | Show me our latest orders. | list_orders | orders-table | | |
+| p01 | Show me our latest orders. | list_orders | orders-table | pass (OrdersTable widget) | pass (OrdersTable widget) |
 | p02 | Which orders did Ali Traders place? | list_orders | orders-table | | |
 | p03 | Orders that include green tea, please. | list_orders | orders-table | | |
-| p04 | Give me monthly sales totals for 2025 as a chart. | get_sales_summary | sales-chart | | |
+| p04 | Give me monthly sales totals for 2025 as a chart. | get_sales_summary | sales-chart | pass (SalesChart widget) | pass (SalesChart widget) |
 | p05 | Which products sold the most this year? | get_sales_summary | sales-chart | | |
 | p06 | Who are our top customers by revenue? | get_sales_summary | sales-chart | | |
 | p07 | What tables does the sales database have? | describe_schema | - | | |
-| p08 | Can a customer return an opened pack of rice? | search_sales_policy | - | | |
+| p08 | Can a customer return an opened pack of rice? | search_sales_policy | - | pass (cited Returns rules 1 and 4) | pass (cited Returns rules 1 to 3) |
 | p09 | How much discount may I give a brand new customer? | search_sales_policy | - | | |
 | p10 | Do we sell anything like basmati rice? | find_products | - | | |
 | p11 | Which companies am I a member of, and on what tier? | list_my_companies | - | | |

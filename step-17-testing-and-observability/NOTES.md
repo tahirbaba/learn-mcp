@@ -34,10 +34,21 @@ Like steps 15 and 16 (on the second Cloudflare account), step 17 shares step 14'
 
 ## Eval results
 
-_To fill in: the automated run (`evals/results.md`) or, without Claude API credits, the manual pass (`evals/manual-pass.md`) and the reason here._
+- **Automated run (`npm run evals`): not run.** I have no Claude API credits, so the script is written and type-checked but has no results yet (as the Quratulain Zero-Cost AI Workflow allows).
+- **Manual pass (`evals/manual-pass.md`): 3 of 30 prompts, in both clients, all passed.** p01 (latest orders: OrdersTable widget), p04 (2025 monthly summary: SalesChart widget) and p08 (returns policy: cited rules). The other 27 were not run because of the hackathon deadline (13 Dec, 11:59 PM PKT). This is a partial pass, not the complete pass the checklist asks for without credits; finishing it is my next task.
 
 ## Tested in clients
 
-_To fill in after the live test (claude.png, chatgpt.png: passing CI, eval results, a trace of a tool call)._
+| Prompt | Claude (shared-tier company) | ChatGPT (dedicated-tier company) |
+| --- | --- | --- |
+| "latest orders dikhao" | `list_orders`, OrdersTable widget, 181 orders (`claude.png`, `claude-2.png`) | `list_orders`, OrdersTable widget, 182 orders (`chatgpt.png`, `chatgpt-2.png`) |
+| "2025 ki monthly sales summary do" | `get_sales_summary`, SalesChart widget (`claude-3.png`) | `get_sales_summary`, SalesChart widget, then its own report view (`chatgpt-3.png` to `chatgpt-5.png`) |
+| "returns ki policy kya hai?" | `search_sales_policy`, cited Returns rules 1 and 4 (`claude-4.png`) | cited Returns rules 1 to 3 (`chatgpt-6.png`) |
+
+The two clients signed in as users of **different companies**, and each saw only its own data: different order counts and newest orders, and different returns policies (the shared company's "7 days, full refund" against the dedicated company's "14 days unopened, 3 days opened for store credit").
+
+**CI:** the step 17 workflow passed on `main` after the merge (https://github.com/tahirbaba/learn-mcp/actions/runs/49141364997): architecture check, typecheck, retrieval eval and all tests, including the cross-tenant suite. The first run failed because pgvector is not marked trusted in the CI Postgres image, so the non-superuser owner couldn't create it; the workflow now marks it trusted in the CI container (PR #69).
+
+**Still owed:** a screenshot of passing CI and of a trace or log line for one of these tool calls in Workers Observability.
 
 ## Reflection
