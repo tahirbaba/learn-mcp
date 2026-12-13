@@ -52,7 +52,18 @@ One task = one Workflow instance = one `sales_reports` row, all with the same ID
 
 ## Client support (Tasks extension)
 
-To be filled in from the live test and the [client support matrix](https://modelcontextprotocol.io/extensions/client-matrix): whether Claude and ChatGPT received a task, or used the fallback tools.
+Live test, 13 Dec 2026, about 19:15 PKT. After the D1 fix below, the dedicated tier was set, and both companies were seeded (180 orders each) and embedded.
+
+| Client (account, tier) | What happened | Task or fallback | Screenshot |
+| --- | --- | --- | --- |
+| Claude (Owais, shared) | "Generate the 2025 report": `generate_sales_report` started the Workflow. The report-status widget showed the progress bar, then "Report ready": 180 orders, Rs 2,283,636, top products and customers, pages 2/2, awaiting admin approval | Fallback: Claude did not declare the Tasks extension on the call, so it got a `run_id`, and the widget polled `get_report_status` | `claude.png`, `claude-2.png` |
+| Claude (Owais, shared) | "2024 to 2026": nothing started. The tool returned the two-call fallback, and Claude asked the user to confirm the 3-year report | Two-call fallback (`confirmed: true`) instead of a task in `input_required` | `claude-3.png` |
+| Claude (Owais, shared) | "Start 2023 to 2025, then cancel it": Claude did not start it. It explained that without Tasks there is no cancel (`tasks/cancel` is only reachable through the extension), so the run could not be stopped | Finding: clients without Tasks have no way to cancel. A `cancel_report` fallback tool is a follow-up | `claude-4.png` |
+| ChatGPT (Tahir Dev, dedicated) | Connected. Test screenshot still to add | Not yet recorded | `chatgpt.png` (to add) |
+
+So in this client, Tasks degrade as designed: the same Workflow runs, progress shows through the widget, and big reports still need confirmation. The task-only parts (`input_required`, `tasks/cancel`) are proven by the tests in `test/reports/tasks.test.ts`, not live.
+
+**D1 fix during the live test.** Claude first failed to connect (reference `ofid_8f18be10eed15192`). The cause: `npm run d1:apply` had recorded only `0001_better_auth.sql`, so the `tenant` table from `0002_tenants.sql` was missing, and `resolveTenant` failed on every request. I created the table with `cf d1 query`, using the same SQL as the migration without its comments, and recorded `0002_tenants.sql` in `d1_migrations`. After that, Claude connected.
 
 ## Deploy (a second Cloudflare account)
 
