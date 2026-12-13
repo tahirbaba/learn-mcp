@@ -87,4 +87,6 @@ One thing I noticed: ChatGPT added a general tip from the web (Shopify) under it
 
 ## Reflection
 
-TODO (three lines in your own words: what I learned, what was hard and how I got past it, what I will learn next on my own)
+- **What I learned:** Is step mein maine meaning se search karna seekha. Workers AI har text ko embedding (numbers ki list) mein badalta hai, aur pgvector Postgres ke andar in embeddings se sab se qareeb maane wale nateeje dhoondta hai. Naye tools bane: `find_products`, `search_sales_policy` aur `add_policy_document`. Tests check karte hain ke search sahi nateeja laaye, jawab na milne par server mana kar de (abstain), aur ek company ki search doosri company ka data na dikhaye. Eval script sawalon ke set par search ka maiyar napti hai, aur CI har tabdeeli par tests khud chalata hai.
+- **What was hard and how I got past it:** Seed, embed aur eval chalate waqt "fetch failed" ka error aaya. Retry lagane se masla hal ho gaya. Is se seekha ke network wali calls kabhi kabhi fail ho jati hain, is liye un mein retry hona zaroori hai.
+- **What I will learn next on my own:** Search ke nateeje behtar kaise karte hain: eval score kaise barhayein, aur keyword search ko meaning wali search ke saath kaise milayein (hybrid search).

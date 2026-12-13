@@ -62,4 +62,6 @@ Not tested live yet: the OrderForm widget (`open_order_form`, saving through `cr
 
 ## Reflection
 
-TODO (three lines in your own words: what I learned, what was hard and how I got past it, what I will learn next on my own)
+- **What I learned:** Is step mein mere tools sirf text nahi, balki widgets bhi dikhane lage, jaise `open_order_form` se order form aur sales ke charts. Is tarah user chat ke andar hi form bhar sakta hai aur data chart ki shakal mein dekh sakta hai.
+- **What was hard and how I got past it:** Step 9 mein bane "Sales by customer" chart mein ek chhupa hua bug tha, jo is step ke tests ne nahi pakda. Chart sirf `revenue` field dekhta tha, jabke customer ka data `spent` field mein aata hai, is liye har customer ke aage Rs 0 aata. Yeh bug Step 10 ki live testing mein samne aaya. Phir chart ko dono fields dekhne wala banaya gaya aur fix Step 9 ke code mein bhi lagaya gaya. Us ke baad Step 9 ke 107 tests pass hue. Is se seekha ke tests pass hona kaafi nahi, widget ko asal mein chala kar dekhna bhi zaroori hai.
+- **What I will learn next on my own:** Widgets ke liye aise tests kaise likhte hain jo data ki field ke naam jaisi ghaltiyan khud pakad lein.
