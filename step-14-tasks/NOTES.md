@@ -1,6 +1,6 @@
 # Step 14 notes: Long-running work with Tasks
 
-**Live MCP URL:** (filled in after the deploy)
+**Live MCP URL:** https://learn-mcp-step-14.muhammadtahirhasnidev.workers.dev/mcp
 
 ## What changed from step 13
 
