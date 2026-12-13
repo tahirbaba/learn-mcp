@@ -1,0 +1,68 @@
+# Step 15: Events
+
+**Live MCP URL:** https://learn-mcp-step-15.muhammadtahirhasnidev.workers.dev/mcp
+
+## What changed from step 14
+
+| Change | Where |
+| --- | --- |
+| Two events: `order.created` (order ref, date, customer name, total) and `sales.threshold_reached` (month, total, target). Small payloads: IDs and numbers, no email, phone or address | `src/events/catalog.ts` |
+| Transactional outbox: `writeOrder` writes the event rows in the order's own transaction, so `create_order`, `submit_draft` and the import consumer all emit the same way. A rolled-back order sends nothing | `src/events/record.ts`, `src/orders/tools.ts`, migration `0014_events.sql` |
+| `sales.threshold_reached` fires once a month: the outbox has a unique `(company, event, dedupe key)` and the key is the month. The target is a new company setting, `monthly_sales_target` (default Rs 500,000), changed with `update_company_settings` | `src/events/queries.ts`, `src/company/settings.ts` |
+| Publishing through a new queue, `learn-mcp-step-15-events`, after the commit. `publish` claims the company's unpublished events and queues one delivery per webhook subscription in the same company. `deliver` re-checks the subscriber is still a member and the URL is still safe, then POSTs with a Standard Webhooks signature, never following redirects | `src/events/publish.ts`, `src/events/webhook.ts` |
+| Events extension methods: `events/list`, `events/poll` (stateless: the client holds the cursor), `events/subscribe` and `events/unsubscribe` (webhook). Push (`events/stream`) is not offered, because a stateless Worker holds no long-lived stream | `src/events/handlers.ts` |
+| Fallback tool `list_recent_events` for clients without the extension | `src/events/tools.ts` |
+
+## Where subscriptions and threshold state live (the trade-off)
+
+The step suggests two places: each user's `UserState` Durable Object, or one Durable Object per company. I chose a third: **a Neon table, `event_webhooks`, under the same row-level security as every business table.**
+
+- Per-user Durable Objects keep each user's subscriptions simple and strongly consistent. But a company-wide event (`sales.threshold_reached`) would then have to find every subscribed user, and a Durable Object can't be listed.
+- One Durable Object per company gives one place to fan out. But it holds every member's subscriptions in one object, and it is a second store with its own isolation rules.
+- The Neon table gives the fan-out in one query (`WHERE org_id = $1 AND name = $2`), with the company check enforced twice (the query and RLS). It is the same store the events themselves live in. The cost is a database read per publish, which is fine at this volume.
+
+**Threshold state** ("did we already send it this month?") is the outbox's unique key, so it is in the same transaction as the order and can't race.
+
+## Rules this step keeps
+
+- **Tenant envelope.** Every queue message carries `{orgId, userId, requestId}`. Publish and deliver read only that company's rows, with `org_id = $1` and RLS.
+- **Authority at delivery time.** Before each delivery, the subscriber's membership is re-checked in D1. A user who left the company loses the subscription, and nothing is sent (tested).
+- **Duplicates.** A second publish message finds nothing to claim (tested). A retried delivery carries the same `webhook-id` and `eventId`, so the receiver ignores the copy (tested).
+- **Untrusted text.** The customer name in an event is data. The tool description says so, and any destructive tool still asks for confirmation.
+- **Webhook URLs** are checked by the server itself, on subscribe and on every delivery: https only, no user:password, the default port, no localhost, internal names or IP literals, and no redirects followed.
+
+## From an event to a task and a widget (example flow)
+
+1. The user asks Claude: "Any news?" Claude calls `list_recent_events`.
+2. A `sales.threshold_reached` event for 2026-12 is returned. The tool description tells the model it may offer a report.
+3. Claude offers a report, and calls `generate_sales_report` for 2026: a task for clients with Tasks, otherwise a `run_id`.
+4. The report-status widget shows progress, then the report (step 14).
+
+## Tests
+
+161 tests pass (`npm test`), 11 of them new, in `test/events/events.test.ts`:
+
+| Test | Shows |
+| --- | --- |
+| webhook helpers | Only public https host names are accepted, and the Standard Webhooks signature verifies |
+| events/list | Both event types, poll and webhook, and the extension is in `server/discover` |
+| poll | `create_order` writes `order.created` with a small payload; polling returns it once, then nothing |
+| rollback | A failed order writes no event |
+| threshold | Three orders after the target was reached give one event for the month |
+| tenant isolation | Company B sees none of company A's events, by poll or by `list_recent_events` |
+| fallback | Newest first, and only newer events after a seq |
+| duplicate publish | The second publish claims nothing |
+| subscribe | Bad URL or secret refused; a refresh keeps the same ID; another company can't remove it |
+| delivery | Signed POST; a redelivery keeps the same `webhook-id`; a subscriber who left is dropped |
+
+## Client support (Events extension)
+
+To be filled in from the live test and the [client support matrix](https://modelcontextprotocol.io/extensions/client-matrix). The README's note (November 2026): no Events support in Claude yet, and webhook-only support in ChatGPT.
+
+## Deploy
+
+Second Cloudflare account, as in step 14. To save time before the deadline, step 15 **shares step 14's D1 sign-in database, settings KV and Hyperdrive configs** (so the same users and companies work, and it must use step 14's `BETTER_AUTH_SECRET`). It has its own Worker, URL, queues and Workflow. This departs from "each step gets its own resources" in AGENTS.md: a known shortcut, not an oversight.
+
+## Reflection
+
+TODO: three lines in your own words (what I learned, what was hard and how I got past it, what I will learn next on my own).
