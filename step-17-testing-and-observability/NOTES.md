@@ -49,6 +49,8 @@ The two clients signed in as users of **different companies**, and each saw only
 
 **CI:** the step 17 workflow passed on `main` after the merge (https://github.com/tahirbaba/learn-mcp/actions/runs/49141364997): architecture check, typecheck, retrieval eval and all tests, including the cross-tenant suite. The first run failed because pgvector is not marked trusted in the CI Postgres image, so the non-superuser owner couldn't create it; the workflow now marks it trusted in the CI container (PR #69).
 
-**Still owed:** a screenshot of passing CI and of a trace or log line for one of these tool calls in Workers Observability.
+**Screenshots:** `github-ci.png` (the green check on the merge commit of PR #70: the step 17 workflow passed) and `cloudflare-observability.png` (Workers Logs and Workers Traces enabled; 74 invocations and 0 errors in the last 24 hours, from these live tests). The account ID in the browser's address bar is cropped out.
+
+`cloudflare-logs.png` is the Observability tab during the live tests (last hour, Pakistan time): 361 successful events and 0 errors, with each `POST /mcp` from Claude and ChatGPT followed by its traced D1 calls (`d1_all`, `d1_first`: the sign-in and membership checks). The screenshot does not show a `tool_call` or `span` JSON line itself; searching this view for `tool_call` or a `requestId` should find them.
 
 ## Reflection
