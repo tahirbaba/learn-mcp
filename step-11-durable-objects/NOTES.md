@@ -39,7 +39,7 @@
 | Claude (Owais, shared) | Draft built over several messages (3 Green Tea, then 2 Sugar, then the customer). Submitted as `WEB-20261213-EPZJDM`, Rs 2,497; draft emptied | `claude.png`, `claude-2.png`, `claude-3.png` |
 | ChatGPT (Tahir Dev, dedicated) | Draft built over several messages and submitted as `WEB-20261213-PZVWHN`, Rs 2,497, "Draft cleared" | `chatgpt.png` |
 | ChatGPT rate limit | 25 `add_to_draft` calls one after another: calls 1 to 20 succeeded, 21 to 25 failed with "Rate limit reached: at most 20 changes per minute for each user ... Wait 25 seconds" | `chatgpt-2.png`, `chatgpt-3.png` |
-| Claude rate limit | 25 calls all succeeded: Claude's calls were spread over more than a minute, so the sliding window never held more than 20. The limit itself is proven by ChatGPT above and by the test that fires 30 truly simultaneous calls (exactly 20 pass) | `claude-3.png` (bottom) |
+| Claude rate limit | First try: 25 calls all succeeded, because Claude's calls were spread over more than a minute, so the sliding window never held more than 20 (`claude-3.png`, bottom). Rerun on 13 Dec 2026 at 12:23 UTC through the same connector (Owais, shared) in Claude Code, which fires calls faster: 25 `add_to_draft` calls within 12 seconds. Calls 1 to 20 succeeded (Salt 800g quantity went 1 to 20), 21 to 25 failed with "Rate limit reached: at most 20 changes per minute for each user. Nothing was changed. Wait 49 seconds". The test draft was then cleared | `claude-3.png` (first try); rerun recorded in this table |
 
 ## Reflection
 
