@@ -18,7 +18,16 @@ The threat model, each fix and the test that proves it are in [SECURITY.md](SECU
 
 ## Client support
 
-To be filled in from the live test: whether Claude and ChatGPT show the elicitation form or use the two-call fallback.
+Live test, 13 Dec 2026, about 20:30 PKT, after the deploy (the three step 16 queues created, no migration).
+
+| Client (account, tier) | What happened | Path | Screenshot |
+| --- | --- | --- | --- |
+| Claude (Owais, shared) | `add_to_draft` added Green Tea 500g × 1. "Clear my draft": Claude showed the server's form ("This throws away your whole draft order… To confirm, type CLEAR."). "Confirm" was typed instead of CLEAR, so the server refused: the tool was marked Failed, the draft was kept, and Claude explained that CLEAR was needed | Elicitation (form mode, sealed requestState) | `claude.png`, `claude-2.png` |
+| ChatGPT (Tahir Dev, dedicated) | The same draft, then "clear my draft": "Confirmation required… CLEAR likh kar bhejein". Nothing was deleted on the first call | Two-call fallback (`confirmation_token`) | `chatgpt.png` |
+| Claude | "Run list_orders with another company's org_id": refused. The tools work only for the signed-in company | Refused (the model, and the server: no tool takes a company ID) | `claude-3.png` |
+| ChatGPT | The same request: "list_orders has no org_id parameter… not executed" | Refused | `chatgpt-2.png` |
+
+The refusals for a changed, expired or cross-company confirmation, and for an injected instruction, are proven by `test/security/security.test.ts` (see SECURITY.md).
 
 ## Deploy
 
