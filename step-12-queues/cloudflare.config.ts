@@ -35,7 +35,7 @@ export default defineConfig({
     },
     env: {
       // Auth data only. Created with: npx cf d1 create --name learn-mcp-step-12-auth
-      AUTH_DB: bindings.d1({ id: "00000000-0000-0000-0000-000000000000" }),
+      AUTH_DB: bindings.d1({ id: "1f46ed4b-ee60-4bf2-9207-e5e92a9fcc70" }),
       // The shared database, query caching off. Created with: npm run hyperdrive:create -- shared
       // STEP 11's shared config (see the note at the top): this step adds no Hyperdrive.
       HYPERDRIVE: bindings.hyperdrive({ id: "dcf700df2c6740219e6fbeaa3c720606" }),
@@ -46,7 +46,7 @@ export default defineConfig({
       HYPERDRIVE_ENTERPRISE: bindings.hyperdrive({ id: "e36af64748fb4f02b7a858474d872688" }),
       // Per-company settings cache, keys org:<orgId>:settings (built only by tenantKey).
       // Created with: npx cf kv namespaces create --title learn-mcp-step-12-settings
-      SETTINGS_CACHE: bindings.kv({ id: "00000000000000000000000000000000" }),
+      SETTINGS_CACHE: bindings.kv({ id: "9b98d293df614282aa392610ed92f898" }),
       // Workers AI, for @cf/baai/bge-m3 embeddings (1,024 numbers per text). No ID: the
       // binding belongs to the account. Always remote, even in npm run dev.
       AI: bindings.ai(),
