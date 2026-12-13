@@ -45,6 +45,19 @@ The first prompt asked for "this year's" report, so both clients passed `year: 2
 
 Fix: `start_sales_report` now counts the year's orders before starting a run. A year with no orders is refused with what to do next ("Your company has no orders in 2026, so no report was started. The latest year with orders is 2025: start the report for 2025, or leave year out."), and no Workflow instance is created (tested).
 
+## Live results (2025 report)
+
+| Client (company, tier) | What happened | Screenshot |
+| --- | --- | --- |
+| Claude (Owais, shared) | Started the 2025 report; by the time Claude checked, it was built and awaiting approval: 180 orders, Rs 2,283,636, top product Sunflower Oil 5L (Rs 403,000), top customer Gujranwala Bazaar (Rs 254,152). Claude did not approve on its own ("You didn't ask me to publish it"). After "Yes, approve it": published | `claude.png`, `claude-2.png` |
+| ChatGPT (Tahir Dev, dedicated) | Started (status running, run ID shown), then status awaiting approval with the full report: monthly table (Jan to Dec), top 5 products and top 5 customers. After approval: "Successfully published", processing completed | `chatgpt.png` to `chatgpt-4.png` |
+
+Both companies show the same totals because both were seeded with the same 180 demo orders; they are separate rows in separate databases (shared `neondb` and dedicated `stockroom_enterprise`).
+
+## Deploy
+
+D1 `learn-mcp-step-13-auth` (migrations applied locally, then remote), KV, both step-13 queues, `npm run db:migrate -- prod` (0012 on both databases), then deploy. The deploy output listed `env.SALES_REPORT (SalesReportWorkflow)`, the Producer and both Consumers, and `workflow: learn-mcp-step-13-sales-report`.
+
 ## Reflection
 
 TODO (three lines in your own words: what I learned, what was hard and how I got past it, what I will learn next on my own)
