@@ -59,7 +59,7 @@ Live test, 13 Dec 2026, about 19:15 PKT. After the D1 fix below, the dedicated t
 | Claude (Owais, shared) | "Generate the 2025 report": `generate_sales_report` started the Workflow. The report-status widget showed the progress bar, then "Report ready": 180 orders, Rs 2,283,636, top products and customers, pages 2/2, awaiting admin approval | Fallback: Claude did not declare the Tasks extension on the call, so it got a `run_id`, and the widget polled `get_report_status` | `claude.png`, `claude-2.png` |
 | Claude (Owais, shared) | "2024 to 2026": nothing started. The tool returned the two-call fallback, and Claude asked the user to confirm the 3-year report | Two-call fallback (`confirmed: true`) instead of a task in `input_required` | `claude-3.png` |
 | Claude (Owais, shared) | "Start 2023 to 2025, then cancel it": Claude did not start it. It explained that without Tasks there is no cancel (`tasks/cancel` is only reachable through the extension), so the run could not be stopped | Finding: clients without Tasks have no way to cancel. A `cancel_report` fallback tool is a follow-up | `claude-4.png` |
-| ChatGPT (Tahir Dev, dedicated) | Connected. Test screenshot still to add | Not yet recorded | `chatgpt.png` (to add) |
+| ChatGPT (Tahir Dev, dedicated) | "Generate the 2025 report": the report-status widget showed "Report ready": 180 orders, Rs 2,283,636, pages 2/2, awaiting approval. ChatGPT then offered `approve_report` | Fallback, the same as Claude: a `run_id` plus the widget polling `get_report_status` | `chatgpt.png`, `chatgpt-2.png` |
 
 So in this client, Tasks degrade as designed: the same Workflow runs, progress shows through the widget, and big reports still need confirmation. The task-only parts (`input_required`, `tasks/cancel`) are proven by the tests in `test/reports/tasks.test.ts`, not live.
 
@@ -71,4 +71,17 @@ Steps 4 to 13 used the first account's 10 D1 databases and 10 Hyperdrive configs
 
 ## Reflection
 
-TODO: three lines in your own words (what I learned, what was hard and how I got past it, what I will learn next on my own).
+* What I learned: Is step mein maine MCP ka naya Tasks extension (SEP-2663) seekha. Is ki madad se `tools/call` foran jawab dene ke bajaye ek "task" lauta sakta hai, aur client baad mein `tasks/get` se us ka haal poochta hai.
+   * Naya `generate_sales_report` tool ek se zyada saalon ki report bana sakta hai. Workflow orders page-by-page parhta hai aur progress batata rehta hai.
+   * Agar report ek saal se lambi ho to woh pehle tasdeeq ka intezar karti hai.
+   * `tasks/get`, `tasks/update` aur `tasks/cancel` har call par check karte hain ke task usi company aur usi user ka hai.
+   * Jo client Tasks support nahi karta, us ke liye Step 13 wale tools fallback ke taur par maujood hain: pehle `run_id` milta hai, phir TaskStatus widget progress aur report dikhata hai.
+Live test mein Claude ne Tasks extension istemal nahi ki, lekin 2025 ki report fallback se kamyabi se chali. 2024 se 2026 wali report par do-call confirmation aayi, jo bilkul sahi tha.
+* What was hard and how I got past it: Is step mein kai masle aaye:
+   * D1 ki had: Cloudflare free plan par 10 D1 databases ki had Step 4 se 13 tak poori ho chuki thi. Hal yeh nikala ke Step 14 doosre Cloudflare account par banaya, is liye is ka URL bhi naya hai (`muhammadtahirhasnidev.workers.dev`).
+   * SDK mein helper nahi tha: SDK mein Tasks ke schemas to thay, lekin koi helper nahi tha. Is liye `tasks/get`, `tasks/update` aur `tasks/cancel` ke handlers hath se likhne pade, aur asal spec GitHub se parh kar us ki wire shakal samjhi.
+   * `inputResponses` ki jagah: SDK `tasks/update` ke `inputResponses` ko params se nikal kar `ctx.mcpReq.inputResponses` mein rakh deta hai. Code ko is ke mutabiq theek kiya.
+   * Deploy par "fetch failed": Yeh internet ka waqti masla tha, aur dobara chalane par upload ho gaya.
+   * Claude connect nahi ho raha tha: Wajah yeh thi ke `tenant` table maujood nahi thi. Use theek kiya aur is ka zikr NOTES mein likha.
+   * Cancel nahi ho saka: Tasks ke baghair cancel ka koi tool nahi hai, aur Claude ne yeh khud imandari se bata diya. Waqt kam tha, is liye ise abhi theek nahi kiya, balki NOTES mein "finding" ke taur par likh diya.
+* What I will learn next on my own: Jo clients Tasks extension istemal nahi karte, un ke liye bhi report cancel karne ka tool kaise banaya jaye. Aur jab Claude aur ChatGPT Tasks ko poori tarah support karein, to wahi report asal task wale raaste se kaise chalti hai.
