@@ -13,6 +13,7 @@
     "db:migrate": "node --env-file=.dev.vars scripts/migrate.ts",
     "db:seed": "node --env-file=.dev.vars scripts/seed-company.ts",
     "db:connector-password": "node --env-file=.dev.vars scripts/connector-password.ts",
+    "d1:apply": "node scripts/d1-apply.ts",
     "hyperdrive:create": "node --env-file=.dev.vars scripts/hyperdrive-create.ts",
     "embed": "node --env-file=.dev.vars scripts/embed.ts",
     "eval:retrieval": "node scripts/eval-retrieval.ts",
