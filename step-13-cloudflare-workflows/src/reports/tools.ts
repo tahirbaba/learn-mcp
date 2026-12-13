@@ -81,7 +81,7 @@ export function registerReportTools(server: McpServer, ctx: TenantContext): void
     {
       title: "Start a yearly sales report",
       description:
-        "Starts building the company's sales report for one year in the background (a durable job: it reads every order of the year in pages, totals revenue by month, product and customer, and saves the report). Returns a run_id at once. Then call get_report_status with that run_id until the status is awaiting_approval; an admin then publishes it with approve_report. Leave year out for the latest year with orders.",
+        "Starts building the company's sales report for one year in the background (a durable job: it reads every order of the year in pages, totals revenue by month, product and customer, and saves the report). Returns a run_id at once. Then call get_report_status with that run_id until the status is awaiting_approval; an admin then publishes it with approve_report. Leave year out for the latest year with orders (the usual choice); a year with no orders is refused.",
       inputSchema: z.object({
         year: z.number().int().min(2000).max(2100).optional().describe("The calendar year, e.g. 2025. Leave out for the latest year with orders."),
       }),
@@ -92,18 +92,28 @@ export function registerReportTools(server: McpServer, ctx: TenantContext): void
       const limited = await checkWriteLimit(ctx);
       if (limited) return limited;
       const runId = crypto.randomUUID();
-      let reportYear: number;
+      let started: { year: number } | { emptyYear: number; latest: number | null } | null;
       try {
-        reportYear = await forTenant(ctx, async (db) => {
-          const y = year ?? ((await db.query(REPORT_SQL.LATEST_YEAR, [ctx.orgId])).rows[0]?.y as number | null);
-          if (!y) return 0;
+        started = await forTenant(ctx, async (db) => {
+          const latest = (await db.query(REPORT_SQL.LATEST_YEAR, [ctx.orgId])).rows[0]?.y as number | null;
+          const y = year ?? latest;
+          if (!y) return null;
+          // An empty year would only build (and ask an admin to publish) an empty report.
+          const [{ n }] = (await db.query(REPORT_SQL.COUNT_ORDERS, [ctx.orgId, y])).rows as { n: number }[];
+          if (n === 0) return { emptyYear: y, latest };
           await db.query(REPORT_SQL.CREATE, [ctx.orgId, runId, ctx.userId, y]);
-          return y;
+          return { year: y };
         });
       } catch (error) {
         return databaseError(error);
       }
-      if (!reportYear) return toolError("Your company has no orders yet, so there is nothing to report.");
+      if (!started) return toolError("Your company has no orders yet, so there is nothing to report.");
+      if ("emptyYear" in started) {
+        return toolError(
+          `Your company has no orders in ${started.emptyYear}, so no report was started. ${started.latest ? `The latest year with orders is ${started.latest}: start the report for ${started.latest}, or leave year out.` : ""}`.trim(),
+        );
+      }
+      const reportYear = started.year;
 
       // The tenant envelope goes in the params; the Workflow re-checks it at every key step.
       const params: ReportParams = { envelope: envelopeFor(ctx), runId, year: reportYear };

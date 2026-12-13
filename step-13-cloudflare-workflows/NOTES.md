@@ -1,6 +1,6 @@
 # Step 13 notes: Cloudflare Workflows
 
-**Live MCP URL:** TODO (https://learn-mcp-step-13.tahirbaba.workers.dev/mcp once deployed)
+**Live MCP URL:** https://learn-mcp-step-13.tahirbaba.workers.dev/mcp
 
 ## What changed from step 12
 
@@ -38,6 +38,12 @@ Step names are fixed text (page numbers come from the saved count, never the clo
 
 - New: D1 `learn-mcp-step-13-auth`, KV `learn-mcp-step-13-settings`, queues `learn-mcp-step-13-order-imports` and `-dlq`, Workflow `learn-mcp-step-13-sales-report` (created on deploy).
 - **Reused (free-plan limits):** no new Neon branch or Hyperdrive config. Like step 12, step 13 uses step 11's shared Hyperdrive and step 10's dedicated one. Migration 0012 only adds a table, so steps 10 to 12 keep working.
+
+## First live test: an empty year
+
+The first prompt asked for "this year's" report, so both clients passed `year: 2026`, but the demo orders are from 2025. The Workflow itself worked end to end in both clients (started, awaiting approval, approved, published), but it built and published an **empty** report (0 orders, Rs 0). Claude even advised not to approve it. Screenshots: `claude-2026-empty*.png`, `chatgpt-2026-empty*.png`.
+
+Fix: `start_sales_report` now counts the year's orders before starting a run. A year with no orders is refused with what to do next ("Your company has no orders in 2026, so no report was started. The latest year with orders is 2025: start the report for 2025, or leave year out."), and no Workflow instance is created (tested).
 
 ## Reflection
 
