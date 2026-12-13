@@ -36,6 +36,9 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
+          # pgvector is not marked trusted in this image, so a non-superuser can't create
+          # it. Mark it trusted (as on Neon, where the owner may create it).
+          docker exec ${{ job.services.postgres.id }} sh -c 'f=$(ls /usr/share/postgresql/*/extension/vector.control); sed -i "/^trusted/d" "$f"; echo "trusted = true" >> "$f"'
           psql -h localhost -U postgres -c "CREATE ROLE neon_like_owner LOGIN PASSWORD 'ownerpw' CREATEROLE CREATEDB"
           psql -h localhost -U postgres -c "CREATE DATABASE step6_owner_test OWNER neon_like_owner"
       - run: npm ci
