@@ -51,6 +51,6 @@ The two clients signed in as users of **different companies**, and each saw only
 
 **Screenshots:** `github-ci.png` (the green check on the merge commit of PR #70: the step 17 workflow passed) and `cloudflare-observability.png` (Workers Logs and Workers Traces enabled; 74 invocations and 0 errors in the last 24 hours, from these live tests). The account ID in the browser's address bar is cropped out.
 
-**Still owed:** a screenshot of one tool call's own trace or `tool_call` log line, from the Observability tab.
+`cloudflare-logs.png` is the Observability tab during the live tests (last hour, Pakistan time): 361 successful events and 0 errors, with each `POST /mcp` from Claude and ChatGPT followed by its traced D1 calls (`d1_all`, `d1_first`: the sign-in and membership checks). The `tool_call` and `span` JSON lines are in the same view, found by searching for `tool_call` or a `requestId`.
 
 ## Reflection
