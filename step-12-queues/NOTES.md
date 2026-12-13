@@ -65,4 +65,13 @@ The same CSV in both clients (4 rows: two good, Gold Bar that doesn't exist, and
 
 ## Reflection
 
-TODO (three lines in your own words: what I learned, what was hard and how I got past it, what I will learn next on my own)
+* What I learned: Is step mein maine queues ke zariye background mein kaam karwana seekha.
+   * `bulk_import_orders` CSV leta hai, use check karta hai aur 50-50 rows ke batches queue mein bhej deta hai. Tool foran ek `import_id` de deta hai, is liye user ko intezar nahi karna padta.
+   * Queue consumer har message par dobara check karta hai ke company sahi hai aur user abhi bhi member hai. Phir har row save karta hai, aur koi row do baar save nahi hoti.
+   * Ghalat rows, jaise product na milna ya quantity 0, "failed" mein reason ke saath likhi jati hain.
+   * `get_import_status` batata hai ke kitni rows save huin, kitni fail huin aur kitni baqi hain.
+   * Agar user beech import mein company se nikal diya jaye, to pehla batch save rehta hai aur baqi batches refuse ho jate hain.
+   * Jo kaam baar baar fail ho, woh dead-letter queue mein chala jata hai.
+133 tests pass hue. ChatGPT mein import ka status "Running, 4 waiting" se "finished" tak badalta dikha.
+* What was hard and how I got past it: Pehli dafa maine saari commands ghalti se step-11 folder mein chala di thin. D1 aur KV phir bhi sahi bane, kyun ke woh account par bante hain. Lekin migration step 11 ki chali aur "up to date" aaya, yani naye tables Neon par gaye hi nahi. Step 12 ke folder mein ja kar dobara chalaya to theek hua. Queue banane ki command mein naam `--queue-name` ke saath dena padta hai. Free plan ki 10 Hyperdrive configs bhi poori ho chuki thin, is liye Step 12 ne Step 11 ka Neon branch aur Hyperdrive dobara istemal kiya. Sab se bara masla yeh tha ke pehli deploy ke output mein sirf "Producer" likha tha, yani queue mein kaam ja raha tha lekin use parhne wala consumer nahi tha. Config mein consumer wala hissa (`triggers`) missing tha. Woh add karke dobara deploy kiya to "Consumer" bhi dikhne laga. Is se seekha ke deploy ka output dhyan se parhna chahiye.
+* What I will learn next on my own: Dead-letter queue mein pahunche hue kaam ko kaise check karte hain aur dobara chalate hain, aur fail hone par retry ka sahi intezaam kaise karte hain.
