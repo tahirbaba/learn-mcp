@@ -30,14 +30,17 @@ export default defineConfig({
     },
     env: {
       // Auth data only. Created with: npx cf d1 create --name learn-mcp-step-11-auth
-      AUTH_DB: bindings.d1({ id: "00000000-0000-0000-0000-000000000000" }),
+      AUTH_DB: bindings.d1({ id: "d5e35f00-ee37-4127-aaed-afb8f5029401" }),
       // The shared database, query caching off. Created with: npm run hyperdrive:create -- shared
-      HYPERDRIVE: bindings.hyperdrive({ id: "00000000000000000000000000000000" }),
-      // The enterprise company's own database. Created with: npm run hyperdrive:create -- dedicated
-      HYPERDRIVE_ENTERPRISE: bindings.hyperdrive({ id: "00000000000000000000000000000000" }),
+      HYPERDRIVE: bindings.hyperdrive({ id: "dcf700df2c6740219e6fbeaa3c720606" }),
+      // The enterprise company's own database. The free plan allows 10 Hyperdrive configs and
+      // steps 6 to 11 used them all, so this reuses STEP 10's dedicated config (the step-10
+      // branch's stockroom_enterprise, same schema: step 11 adds no Neon migration). Each
+      // deployment's companies have their own org IDs, kept apart by row-level security.
+      HYPERDRIVE_ENTERPRISE: bindings.hyperdrive({ id: "e36af64748fb4f02b7a858474d872688" }),
       // Per-company settings cache, keys org:<orgId>:settings (built only by tenantKey).
       // Created with: npx cf kv namespaces create --title learn-mcp-step-11-settings
-      SETTINGS_CACHE: bindings.kv({ id: "00000000000000000000000000000000" }),
+      SETTINGS_CACHE: bindings.kv({ id: "558c05427dea4010a409dd0d6c078b48" }),
       // Workers AI, for @cf/baai/bge-m3 embeddings (1,024 numbers per text). No ID: the
       // binding belongs to the account. Always remote, even in npm run dev.
       AI: bindings.ai(),

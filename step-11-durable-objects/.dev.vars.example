@@ -10,6 +10,10 @@ BETTER_AUTH_URL=http://localhost:5173
 # DEV is optional: only needed if you run `npm run dev` against a separate dev branch.
 DEV_OWNER_DATABASE_URL=
 PROD_OWNER_DATABASE_URL=postgresql://neondb_owner:password@your-step-11-host.neon.tech/neondb?sslmode=require
+# Step 11: the step-10 branch's owner URL, because this step's Worker reuses step 10's
+# dedicated Hyperdrive (the free plan's 10-config limit). The scripts switch the database
+# name to stockroom_enterprise themselves.
+PROD_ENTERPRISE_OWNER_DATABASE_URL=postgresql://neondb_owner:password@your-step-10-host.neon.tech/neondb?sslmode=require
 
 # The password of stockroom_connector, the role the Worker uses. Generate it like the secret above.
 CONNECTOR_PASSWORD=replace-with-a-long-random-value

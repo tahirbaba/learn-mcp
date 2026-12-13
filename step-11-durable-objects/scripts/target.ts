@@ -12,9 +12,17 @@ export const DEDICATED_DATABASE = "stockroom_enterprise";
 
 export type TenantDatabase = { name: "shared" | "dedicated"; url: string };
 
-/** The tenant databases on a branch, from its owner URL. */
+/**
+ * The tenant databases on a branch, from its owner URL.
+ *
+ * Step 11: the free plan allows only 10 Hyperdrive configs, so the deployed step 11 Worker
+ * reaches its dedicated company through step 10's enterprise Hyperdrive (the step-10
+ * branch's stockroom_enterprise; step 11 adds no Neon migration). PROD_ENTERPRISE_OWNER_DATABASE_URL,
+ * when set in .dev.vars, points the prod scripts (seed, embed, migrate) at that same database.
+ */
 export function tenantDatabases(sharedUrl: string): TenantDatabase[] {
-  const dedicated = new URL(sharedUrl);
+  const override = sharedUrl === process.env.PROD_OWNER_DATABASE_URL ? process.env.PROD_ENTERPRISE_OWNER_DATABASE_URL : undefined;
+  const dedicated = new URL(override || sharedUrl);
   dedicated.pathname = `/${DEDICATED_DATABASE}`;
   return [
     { name: "shared", url: sharedUrl },

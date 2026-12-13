@@ -21,6 +21,11 @@
 - **The rate limit is a sliding window** of the last minute's write times, so the error can say exactly how many seconds to wait. Read tools don't count.
 - **Neon is still the source of truth.** The object holds only the unfinished draft and the counter; the order itself goes to Neon through the same transaction as `create_order`.
 
+## Resources
+
+- D1 `learn-mcp-step-11-auth`, KV `learn-mcp-step-11-settings`, Neon branch `step-11` (from `step-10`), shared Hyperdrive `learn-mcp-step-11-db`.
+- **Dedicated tier reuses step 10's Hyperdrive.** Creating `learn-mcp-step-11-enterprise-db` failed: the Workers Free plan allows 10 Hyperdrive configs and steps 6 to 11 had used them all. Deleting an earlier step's config would break that step's live URL before grading, so `HYPERDRIVE_ENTERPRISE` points at step 10's dedicated config (the `step-10` branch's `stockroom_enterprise`). Step 11 adds no Neon migration, so the schema is the same. Step 11's companies get new org IDs in its own D1, so their rows stay apart from step 10's by `org_id` and row-level security. The prod scripts reach that database through `PROD_ENTERPRISE_OWNER_DATABASE_URL` in `.dev.vars`.
+
 ## Tenant isolation
 
 - Object name `org:<orgId>:user:<userId>`: the same user ID in two companies gets two objects (tested).
