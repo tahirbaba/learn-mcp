@@ -1,6 +1,6 @@
 # Step 12 notes: Queues
 
-**Live MCP URL:** TODO (https://learn-mcp-step-12.tahirbaba.workers.dev/mcp once deployed)
+**Live MCP URL:** https://learn-mcp-step-12.tahirbaba.workers.dev/mcp
 
 ## What changed from step 11
 
@@ -45,6 +45,23 @@ orders@karachifoods.example,Sugar 1kg,4
 ```
 
 Expected: 2 rows saved, rows 2 (no such product) and 3 (quantity) failed.
+
+## Deploy
+
+1. Created D1 `learn-mcp-step-12-auth`, KV `learn-mcp-step-12-settings` and the two queues (`npx cf queues create --queue-name ...`).
+2. `npm run db:migrate -- prod`: applied `0011_order_imports.sql` to the shared database and the dedicated `stockroom_enterprise`.
+3. Applied the D1 migrations (`--local`, then remote) and deployed with the secret from a temporary `--secrets-file`.
+4. **Bug found on the first deploy:** the output listed only "Producer for learn-mcp-step-12-order-imports". The `triggers` block was missing from `cloudflare.config.ts`, so nothing would ever consume the queue. Added `triggers.queue(...)` for both queues and redeployed; the output then showed a Consumer for the queue and for the dead-letter queue. Lesson: read the deploy output, not only the tests (the tests call the `queue()` handler directly, so they could not catch a missing consumer).
+5. Signed up both users, made Tahir Dev's company dedicated in D1, checked both IDs, seeded 180 orders into each and embedded the policies and products.
+
+## Live results
+
+The same CSV in both clients (4 rows: two good, Gold Bar that doesn't exist, and quantity 0).
+
+| Client (company, tier) | What happened | Screenshot |
+| --- | --- | --- |
+| Claude (Owais, shared) | Import ran; status: 2 rows saved, row 2 failed (no product "Gold Bar"), row 3 failed (quantity must be 1 to 10,000) | `claude.png`, `claude-2.png` |
+| ChatGPT (Tahir Dev, dedicated) | ChatGPT asked for confirmation first. Asking for status before confirming correctly returned "You haven't started any imports yet". After "yes": import started with status **Running, 4 waiting** (the rows were still in the queue), then a few seconds later finished with 2 saved and the same 2 failed rows | `chatgpt.png`, `chatgpt-2.png` |
 
 ## Reflection
 
