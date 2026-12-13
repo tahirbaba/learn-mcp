@@ -43,4 +43,11 @@
 
 ## Reflection
 
-TODO (three lines in your own words: what I learned, what was hard and how I got past it, what I will learn next on my own)
+* What I learned: Is step (`step-11-durable-objects`) mein maine seekha ke server har user ki cheezein kaise yaad rakhta hai. Ek to har user ka apna draft order hota hai, jo kai messages mein thoda thoda banta hai. Doosra, har user par rate limit lagti hai. Is ke liye chaar naye tools bane:
+   * `add_to_draft`: products daalta hai aur quantity jodta hai. Customer ki email aur order ki date bhi isi se set hoti hai.
+   * `view_draft`: draft dikhata hai, aur yeh bhi ke submit se pehle kya baqi hai.
+   * `submit_draft`: draft ko asal order bana kar save karta hai. Agar customer ya product na mile to kuch save nahi hota aur draft wahin rehta hai.
+   * `clear_draft`: poora draft mita deta hai.
+Rate limit ki wajah se ek minute mein 20 se zyada calls par server "Rate limit reached ... Wait 25 seconds" deta hai. Is step mein 124 tests pass hue.
+* What was hard and how I got past it: ChatGPT mein rate limit sahi laga: 21 se 25 tak ki calls par "Rate limit reached" aaya. Lekin Claude mein 25 ki 25 calls kamyab ho gayin. Wajah yeh thi ke Claude calls dheere chalata hai, is liye 25 calls ek minute se zyada mein phail gayin aur limit beech mein khaali hoti rahi. Limit tab hi lagti hai jab ek minute ke andar 21 calls hon. Is liye Claude mein test 45 calls ke saath dobara chalaya. Ek aur baat: ChatGPT ne draft saaf karne se pehle tasdeeq maangi, is liye us ke draft mein 20 Sugar pade reh gaye, jo "yes, clear it" kehne par saaf hue. Is se samajh aaya ke tool description mein likhi "confirm first" wali hidayat model waqai maanta hai.
+* What I will learn next on my own: Draft kitni der tak mehfooz rahe aur purane draft khud kaise saaf hon. Aur agar ek hi user Claude aur ChatGPT se ek saath draft badle to kya hota hai.
