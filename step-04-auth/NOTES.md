@@ -2,7 +2,7 @@
 
 **Live MCP URL:** https://learn-mcp-step-04.tahirbaba.workers.dev/mcp
 
-**Project defence video:** TODO (step 4 is a milestone: add the link here)
+**Project defence video (steps 1 to 4):** https://youtu.be/DUzdkwZi-9M
 
 ## What this step adds
 

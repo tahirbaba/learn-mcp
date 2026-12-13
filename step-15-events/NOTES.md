@@ -2,6 +2,8 @@
 
 **Live MCP URL:** https://learn-mcp-step-15.muhammadtahirhasnidev.workers.dev/mcp
 
+**Project defence video (steps 11 to 15):** https://youtu.be/a9C9jOO2_BU
+
 ## What changed from step 14
 
 | Change | Where |
