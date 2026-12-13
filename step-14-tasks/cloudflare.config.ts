@@ -59,17 +59,17 @@ export default defineConfig({
     ],
     env: {
       // Auth data only. Created with: npx cf d1 create --name learn-mcp-step-14-auth
-      AUTH_DB: bindings.d1({ id: "REPLACE-WITH-STEP-14-D1-ID" }),
+      AUTH_DB: bindings.d1({ id: "8a655943-7481-472a-9b16-7ee702846d43" }),
       // The shared database (the step-11 branch's neondb), query caching off.
       // Created with: npm run hyperdrive:create -- shared
-      HYPERDRIVE: bindings.hyperdrive({ id: "REPLACE-WITH-STEP-14-SHARED-HYPERDRIVE-ID" }),
+      HYPERDRIVE: bindings.hyperdrive({ id: "1cf533464b2843ab8c9570306a7c0601" }),
       // The enterprise company's own database (the step-10 branch's stockroom_enterprise, which
       // steps 11 to 13 use too). Each deployment's companies have their own org IDs, kept
       // apart by row-level security. Created with: npm run hyperdrive:create -- dedicated
-      HYPERDRIVE_ENTERPRISE: bindings.hyperdrive({ id: "REPLACE-WITH-STEP-14-DEDICATED-HYPERDRIVE-ID" }),
+      HYPERDRIVE_ENTERPRISE: bindings.hyperdrive({ id: "e834169a500441b99a0bc365d1d1297d" }),
       // Per-company settings cache, keys org:<orgId>:settings (built only by tenantKey).
       // Created with: npx cf kv namespaces create --title learn-mcp-step-14-settings
-      SETTINGS_CACHE: bindings.kv({ id: "REPLACE-WITH-STEP-14-KV-ID" }),
+      SETTINGS_CACHE: bindings.kv({ id: "ce080a488a4c4565a20967b8d69b241e" }),
       // Workers AI, for @cf/baai/bge-m3 embeddings (1,024 numbers per text). No ID: the
       // binding belongs to the account. Always remote, even in npm run dev.
       AI: bindings.ai(),
@@ -78,7 +78,7 @@ export default defineConfig({
       EMBEDDER: bindings.text("bge-m3"),
       // The Worker's public URL. Not a secret.
       // The second account's workers.dev subdomain.
-      BETTER_AUTH_URL: bindings.text("https://learn-mcp-step-14.REPLACE-WITH-SUBDOMAIN.workers.dev"),
+      BETTER_AUTH_URL: bindings.text("https://learn-mcp-step-14.muhammadtahirhasnidev.workers.dev"),
       // Step 11: this Worker's own UserState objects. Each is named org:<orgId>:user:<userId>
       // (tenantObjectName), never from tool input.
       USER_STATE: bindings.durableObject({ worker: "learn-mcp-step-14", exportName: "UserState" }),
