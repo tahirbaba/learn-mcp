@@ -89,6 +89,16 @@ describe.skipIf(!hasTestDb)("sales report Workflow through /mcp", () => {
     expect((await callTool("approve_report", { run_id: runId }, tokenA)).content[0].text).toMatch(/status is published/);
   });
 
+  it("refuses a year with no orders and names the latest year that has some", async () => {
+    await using introspector = await introspectWorkflow(env.SALES_REPORT);
+    const latest = (await query<{ y: number }>("SELECT max(extract(year FROM order_date))::int AS y FROM orders WHERE org_id = $1", [alice.orgId], alice.orgId))[0].y;
+    const result = await callTool("start_sales_report", { year: 2099 }, tokenA);
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain(`no orders in 2099`);
+    expect(result.content[0].text).toContain(`latest year with orders is ${latest}`);
+    expect(await introspector.get()).toHaveLength(0);
+  });
+
   it("retries a failed step and still finishes", async () => {
     await using introspector = await introspectWorkflow(env.SALES_REPORT);
     await introspector.modifyAll(async (m) => {
