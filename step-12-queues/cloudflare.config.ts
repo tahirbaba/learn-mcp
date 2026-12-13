@@ -23,8 +23,7 @@ import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 export default defineConfig({
   worker: {
     name: "learn-mcp-step-12",
-    // The pinned Workers runtime supports dates only up to 2026-12-08 and refuses to
-    // start with a later one, so this is the newest date it can run (see step 6).
+    // The day this step was created, in UTC.
     compatibilityDate: "2026-12-13",
     entrypoint,
     observability: { enabled: true },
@@ -33,6 +32,20 @@ export default defineConfig({
     exports: {
       UserState: exports.durableObject({ storage: "sqlite" }),
     },
+    // Step 12: this Worker's queue() handler consumes both queues. A message that fails 3
+    // times (30 seconds apart) goes to the dead-letter queue, whose handler marks its rows
+    // failed so the import can still finish.
+    triggers: [
+      triggers.queue({
+        name: "learn-mcp-step-12-order-imports",
+        maxBatchSize: 10,
+        maxBatchTimeout: 5,
+        maxRetries: 3,
+        retryDelay: 30,
+        deadLetterQueue: "learn-mcp-step-12-order-imports-dlq",
+      }),
+      triggers.queue({ name: "learn-mcp-step-12-order-imports-dlq", maxBatchSize: 10, maxRetries: 3 }),
+    ],
     env: {
       // Auth data only. Created with: npx cf d1 create --name learn-mcp-step-12-auth
       AUTH_DB: bindings.d1({ id: "1f46ed4b-ee60-4bf2-9207-e5e92a9fcc70" }),
