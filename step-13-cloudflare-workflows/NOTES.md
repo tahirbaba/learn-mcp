@@ -1,0 +1,44 @@
+# Step 13 notes: Cloudflare Workflows
+
+**Live MCP URL:** TODO (https://learn-mcp-step-13.tahirbaba.workers.dev/mcp once deployed)
+
+## What changed from step 12
+
+| Change | Where |
+| --- | --- |
+| `SalesReportWorkflow` (a `WorkflowEntrypoint`), declared with `exports.workflow` and bound as `SALES_REPORT` with `bindings.workflow` | `src/reports/workflow.ts`, `cloudflare.config.ts` |
+| `start_sales_report` (returns a `run_id` at once), `get_report_status` (step, reason, report), `approve_report` (admins only, sends the approval event) | `src/reports/tools.ts` |
+| Neon migration `0012_sales_reports.sql`: table `sales_reports`, row-level security forced | `db/migrations/` |
+| Report SQL in a registry, every query with `org_id = $1` | `src/reports/queries.ts` |
+| Own queues for this step (`learn-mcp-step-13-order-imports` and its `-dlq`), so step 12's messages are never taken by step 13 | `cloudflare.config.ts`, `src/imports/consumer.ts` |
+| Tests: report built in steps and published, a failed step retried, a step out of retries recorded as failed, member can't approve, other company can't see or approve, approver demoted between approval and publish | `test/reports/reports.test.ts` |
+
+## The Workflow's steps
+
+| Step | What it saves | Why it is safe to run twice |
+| --- | --- | --- |
+| `check starter` | the starter's tier and database, or null | Reads D1 only |
+| `count orders` | the year's order count, so the number of page steps is fixed | Reads only (and updates the progress label) |
+| `read orders page N` | that page's totals by month, product and customer (never raw rows) | Reads the orders after the previous page's saved last `order_id`, so a retry reads the same orders |
+| `compute totals` | the merged report | Pure function of saved results |
+| `save report` | true | `UPDATE ... WHERE org_id AND run_id`: a retry writes the same row, never a second copy |
+| `wait for approval` | the approval event (approver, request ID) | Waits up to 7 days using no CPU; a timeout ends the run as `expired` |
+| `publish` | `published`, or `refused` with the reason | Re-checks in D1 that the approver is still an admin and the starter still a member; the publish `UPDATE` only moves a run that is still `awaiting_approval` |
+
+Step names are fixed text (page numbers come from the saved count, never the clock), because a resumed run matches finished steps to saved results by name.
+
+## Design decisions
+
+- **The tool returns at once.** `start_sales_report` records the run, creates the instance with `id = run_id` and the tenant envelope as params, and answers in a second. The model polls `get_report_status`.
+- **Tenant isolation.** Every lookup is by the caller's company and the `run_id`, so another company's `run_id` finds nothing ("No sales report with that run_id was found in your company", the same answer as for a run that doesn't exist). `approve_report` finds the run the same way before sending the event.
+- **Authority at run time.** The approval may come days after the request. Right before publishing, the Workflow re-checks the approver's role and the starter's membership in D1, not the role captured at approval. Tested: an admin approves, is demoted while the publish step waits to retry, and the report ends `refused` ("the person who approved is no longer an admin").
+- **Failures say what to do next.** Steps that talk to Neon retry 3 times with exponential backoff. If one runs out of retries, the run is recorded as `failed` with "Start a new report", so the status tool never shows a dead run as running.
+
+## Resources
+
+- New: D1 `learn-mcp-step-13-auth`, KV `learn-mcp-step-13-settings`, queues `learn-mcp-step-13-order-imports` and `-dlq`, Workflow `learn-mcp-step-13-sales-report` (created on deploy).
+- **Reused (free-plan limits):** no new Neon branch or Hyperdrive config. Like step 12, step 13 uses step 11's shared Hyperdrive and step 10's dedicated one. Migration 0012 only adds a table, so steps 10 to 12 keep working.
+
+## Reflection
+
+TODO (three lines in your own words: what I learned, what was hard and how I got past it, what I will learn next on my own)
