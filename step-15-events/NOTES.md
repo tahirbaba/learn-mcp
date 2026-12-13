@@ -57,7 +57,14 @@ The step suggests two places: each user's `UserState` Durable Object, or one Dur
 
 ## Client support (Events extension)
 
-To be filled in from the live test and the [client support matrix](https://modelcontextprotocol.io/extensions/client-matrix). The README's note (November 2026): no Events support in Claude yet, and webhook-only support in ChatGPT.
+The README's note (November 2026, from the [client support matrix](https://modelcontextprotocol.io/extensions/client-matrix)): no Events support in Claude yet, and webhook-only support in ChatGPT. Neither client polled or subscribed on its own in this test, so both used the `list_recent_events` fallback.
+
+Live test, 13 Dec 2026, about 19:55 PKT. Migration 0014 was applied to both databases, then the Worker was deployed with the new events queue.
+
+| Client (account, tier) | What happened | Screenshot |
+| --- | --- | --- |
+| Claude (Owais, shared) | `update_company_settings` set `monthly_sales_target` to 1,000. `create_order` saved WEB-20261213-YTLBLT (2 × Green Tea 500g, Rs 1,430). `list_recent_events` then returned two events, newest first: `sales.threshold_reached` (December 2026, Rs 1,430.00, target Rs 1,000.00) and `order.created` (WEB-20261213-YTLBLT, Karachi Foods, Rs 1,430.00). Claude then offered a 2026 sales report: the event-to-task flow above | `claude.png`, `claude-2.png` |
+| ChatGPT (Tahir Dev, dedicated) | ChatGPT asked to confirm the settings change and the order before calling the write tools, and they were not confirmed in this run. `list_recent_events` returned no events: the dedicated company had none of its own, and none of Owais's company's events (created minutes earlier) appeared | `chatgpt.png`, `chatgpt-2.png` |
 
 ## Deploy
 
