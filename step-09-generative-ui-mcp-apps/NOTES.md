@@ -62,4 +62,6 @@ Not tested live yet: the OrderForm widget (`open_order_form`, saving through `cr
 
 ## Reflection
 
-TODO (three lines in your own words: what I learned, what was hard and how I got past it, what I will learn next on my own)
+- **What I learned:** Is step mein mere tools sirf text nahi, balki widgets bhi dikhane lage, jaise `open_order_form` se order form aur sales ke charts. Is tarah user chat ke andar hi form bhar sakta hai aur data chart ki shakal mein dekh sakta hai.
+- **What was hard and how I got past it:** TODO (apne alfaaz mein: Step 9 mein kya atka aur kaise theek hua)
+- **What I will learn next on my own:** Widgets ke liye aise tests kaise likhte hain jo data ki field ke naam jaisi ghaltiyan khud pakad lein.
