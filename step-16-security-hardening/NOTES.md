@@ -35,4 +35,11 @@ Second Cloudflare account. Like step 15, step 16 shares step 14's D1 database, K
 
 ## Reflection
 
-TODO: three lines in your own words (what I learned, what was hard and how I got past it, what I will learn next on my own).
+* What I learned: Is step mein maine apne server ko security ke lehaz se mazboot karna seekha.
+   * Pakki confirmation: Teen khatarnak tools ab bina tasdeeq ke kuch nahi karte. `remove_member` ke liye member ki email type karni padti hai, `clear_draft` ke liye CLEAR, aur `add_policy_document` mein purana document badalne ke liye us ki document ID. Jo client elicitation support karta hai, woh form dikhata hai. Baqi clients mein do calls lagti hain, aur doosri call ek sealed `confirmation_token` ke saath hoti hai. Expire hua, badla hua, ya kisi aur user ya company ka token refuse ho jata hai.
+   * Audit log: Har tool call ka record banta hai: kaun, kaunsa tool, kab aur nateeja kya raha. Arguments aur secrets is mein kabhi nahi jaate.
+   * Prompt injection: Agar customer ke naam mein koi hidayat chhupi ho, to server use sirf data ki tarah dikhata hai aur us se koi write nahi hota.
+   * SECURITY.md: Ek threat model table hai jis mein har risk, us ka fix aur use sabit karne wala test likha hai. 170 tests pass hue.
+Live test mein Claude ne CLEAR wala form dikhaya. Maine "Confirm" likha to server ne mana kar diya aur draft waisa hi raha. ChatGPT mein do-call fallback chala, aur pehli call par "Confirmation required" aaya, kuch delete nahi hua. Doosri company ka `org_id` dene par dono clients ne mana kiya, kyun ke kisi bhi tool mein company ID ka input hai hi nahi. Company hamesha token se aati hai.
+* What was hard and how I got past it: Confirmation lagane ke baad kuch purane tests toot gaye, kyun ke woh ek hi call mein member hata dete thay aur ab server pehle tasdeeq maangta hai. Un tests ko naye do-call tareeqe par badla gaya. Is se samajh aaya ke security barhane se purana rawaiya badalta hai, aur tests ko bhi us ke saath badalna padta hai. Live test mein yeh dekhna bhi zaroori tha ke ghalat confirmation waqai refuse ho, sirf form ka khulna kaafi nahi. Claude mein "Confirm" likhne par inkaar ne yahi sabit kiya. Ek kami abhi baqi hai: har tool ke liye alag scopes nahi lagaye. Yeh baat maine SECURITY.md ke "Known gaps" mein imandari se likh di.
+* What I will learn next on my own: Per-tool scopes kaise lagate hain, taake har user ya client ko sirf wahi tools milein jin ki use ijazat ho. Aur audit log ko dekh kar shak wali harkat kaise pakdi jati hai.
