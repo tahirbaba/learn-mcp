@@ -15,12 +15,12 @@
 
 | Symptom | Look at | Command (Claude runs it, you approve) |
 | --- | --- | --- |
-| A tool fails in Claude or ChatGPT | `tool_call` lines with `outcome` error or thrown, then the `span` lines with the same `requestId` | `npx cf observability tail learn-mcp-step-17` while you retry |
+| A tool fails in Claude or ChatGPT | `tool_call` lines with `outcome` error or thrown, then the `span` lines with the same `requestId` | `npx cf observability tail learn-mcp-step-18` while you retry |
 | A tool is slow | `ms` on `tool_call`, then which `span` took the time (db, queue, workflow) | `npx cf o11y telemetry query` for the last hour, filtered to `event = span` |
 | A company sees no data | `tenant_db` lines: did its queries reach the right database and tier? | the query above, filtered to the company's `org` |
 | A bulk import never finishes | `span` `imports.send_batches`, then the queue consumer's logs and the dead-letter queue | Queues dashboard, `get_import_status` |
-| A report is stuck | `span` `reports.start_workflow`, then the Workflow instance's steps | `npx cf workflows instances describe learn-mcp-step-17-sales-report <run_id>` |
+| A report is stuck | `span` `reports.start_workflow`, then the Workflow instance's steps | `npx cf workflows instances describe learn-mcp-step-18-sales-report <run_id>` |
 | Webhook events don't arrive | `events_published` and `event_webhooks.last_error` | `list_recent_events` (poll fallback) |
 | Sign-in fails | Better Auth errors in the logs; the D1 `tenant` table | `npx cf d1 query <id> --sql "SELECT count(*) FROM tenant"` |
 
-In the dashboard: **Workers & Pages → learn-mcp-step-17 → Observability** shows the same logs (search by `requestId` or `org`), the traces, and the request, error and CPU-time metrics.
+In the dashboard: **Workers & Pages → learn-mcp-step-18 → Observability** shows the same logs (search by `requestId` or `org`), the traces, and the request, error and CPU-time metrics.
