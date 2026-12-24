@@ -1,0 +1,60 @@
+{
+  "name": "learn-mcp-step-18",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build:widgets && cf dev",
+    "deploy": "npm run build:widgets && cf deploy",
+    "test": "npm run build:widgets && node --env-file-if-exists=.dev.vars node_modules/vitest/vitest.mjs run",
+    "typecheck": "cf workers types && tsc && tsc -p widgets",
+    "auth:generate": "auth generate --config src/auth/cli-config.ts --output migrations/0001_better_auth.sql --yes",
+    "inspector": "npx @modelcontextprotocol/inspector",
+    "db:migrate": "node --env-file=.dev.vars scripts/migrate.ts",
+    "db:seed": "node --env-file=.dev.vars scripts/seed-company.ts",
+    "db:connector-password": "node --env-file=.dev.vars scripts/connector-password.ts",
+    "d1:apply": "node scripts/d1-apply.ts",
+    "hyperdrive:create": "node --env-file=.dev.vars scripts/hyperdrive-create.ts",
+    "embed": "node --env-file=.dev.vars scripts/embed.ts",
+    "eval:retrieval": "node scripts/eval-retrieval.ts",
+    "build:widgets": "node scripts/build-widgets.ts",
+    "evals": "node --env-file=.dev.vars scripts/evals.ts",
+    "check:architecture": "bash scripts/check-architecture.sh",
+    "deploy:staging": "npm run build:widgets && cf deploy --mode staging",
+    "deploy:production": "npm run build:widgets && cf deploy",
+    "build": "npm run build:widgets && cf build"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.30",
+    "@better-auth/mcp": "1.7.30",
+    "@modelcontextprotocol/ext-apps": "2.0.4",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.34.1",
+    "better-auth": "1.7.30",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "1.18.0",
+    "@cloudflare/vite-plugin": "2.0.3",
+    "@cloudflare/vitest-plugin": "1.11.3",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "auth": "1.7.30",
+    "cf": "1.1.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vite-plugin-singlefile": "2.3.4",
+    "vitest": "5.1.2"
+  },
+  "allowScripts": {
+    "workerd@1.20261208.1": true,
+    "esbuild@0.28.2": true,
+    "core-js-pure": false
+  }
+}
