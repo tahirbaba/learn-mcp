@@ -1,0 +1,202 @@
+{
+ "description": "Step 19: 20 dashboard intents, each with the tool the model should choose, the arguments that must match (a subset), and the widget the user should see. Eleven ask for a broad view and should open the dashboard; nine ask for one specific chart, list, form, report or answer and should NOT, so the set checks that the model tells them apart. All are read-only except d16 and d17, which only open a form or start a report.",
+ "prompts": [
+  {
+   "id": "d01",
+   "prompt": "How are we doing this year?",
+   "tool": "show_sales_dashboard",
+   "args": {
+    "focus": "overview"
+   },
+   "widget": "dashboard",
+   "readOnly": true
+  },
+  {
+   "id": "d02",
+   "prompt": "Give me the big picture for 2025.",
+   "tool": "show_sales_dashboard",
+   "args": {
+    "focus": "overview",
+    "year": 2025
+   },
+   "widget": "dashboard",
+   "readOnly": true
+  },
+  {
+   "id": "d03",
+   "prompt": "Build me a dashboard of our sales.",
+   "tool": "show_sales_dashboard",
+   "args": {
+    "focus": "overview"
+   },
+   "widget": "dashboard",
+   "readOnly": true
+  },
+  {
+   "id": "d04",
+   "prompt": "What sells best, and which categories bring the money?",
+   "tool": "show_sales_dashboard",
+   "args": {
+    "focus": "products"
+   },
+   "widget": "dashboard",
+   "readOnly": true
+  },
+  {
+   "id": "d05",
+   "prompt": "Show me a products dashboard.",
+   "tool": "show_sales_dashboard",
+   "args": {
+    "focus": "products"
+   },
+   "widget": "dashboard",
+   "readOnly": true
+  },
+  {
+   "id": "d06",
+   "prompt": "Who are our best customers, and who has gone quiet?",
+   "tool": "show_sales_dashboard",
+   "args": {
+    "focus": "customers"
+   },
+   "widget": "dashboard",
+   "readOnly": true
+  },
+  {
+   "id": "d07",
+   "prompt": "Which customers should my team call this week?",
+   "tool": "show_sales_dashboard",
+   "args": {
+    "focus": "customers"
+   },
+   "widget": "dashboard",
+   "readOnly": true
+  },
+  {
+   "id": "d08",
+   "prompt": "Which cities buy the most from us?",
+   "tool": "show_sales_dashboard",
+   "args": {
+    "focus": "regions"
+   },
+   "widget": "dashboard",
+   "readOnly": true
+  },
+  {
+   "id": "d09",
+   "prompt": "Where in the country are our sales coming from?",
+   "tool": "show_sales_dashboard",
+   "args": {
+    "focus": "regions"
+   },
+   "widget": "dashboard",
+   "readOnly": true
+  },
+  {
+   "id": "d10",
+   "prompt": "What needs my attention?",
+   "tool": "show_sales_dashboard",
+   "args": {
+    "focus": "attention"
+   },
+   "widget": "dashboard",
+   "readOnly": true
+  },
+  {
+   "id": "d11",
+   "prompt": "Any problems I should know about, like discounts or dead stock?",
+   "tool": "show_sales_dashboard",
+   "args": {
+    "focus": "attention"
+   },
+   "widget": "dashboard",
+   "readOnly": true
+  },
+  {
+   "id": "d12",
+   "prompt": "Chart our revenue month by month for 2025.",
+   "tool": "get_sales_summary",
+   "args": {
+    "group_by": "month",
+    "year": 2025
+   },
+   "widget": "sales-chart",
+   "readOnly": true
+  },
+  {
+   "id": "d13",
+   "prompt": "Bar chart of our top 5 products.",
+   "tool": "get_sales_summary",
+   "args": {
+    "group_by": "product",
+    "limit": 5
+   },
+   "widget": "sales-chart",
+   "readOnly": true
+  },
+  {
+   "id": "d14",
+   "prompt": "Show me the latest orders.",
+   "tool": "list_orders",
+   "args": {},
+   "widget": "orders-table",
+   "readOnly": true
+  },
+  {
+   "id": "d15",
+   "prompt": "Orders from Ali Traders in December 2025.",
+   "tool": "list_orders",
+   "args": {
+    "customer": "Ali",
+    "from": "2025-12-01",
+    "to": "2025-12-31"
+   },
+   "widget": "orders-table",
+   "readOnly": true
+  },
+  {
+   "id": "d16",
+   "prompt": "I want to enter a new order.",
+   "tool": "open_order_form",
+   "args": {},
+   "widget": "order-form",
+   "readOnly": false
+  },
+  {
+   "id": "d17",
+   "prompt": "Generate the 2025 sales report.",
+   "tool": "generate_sales_report",
+   "args": {},
+   "widget": "report-status",
+   "readOnly": false
+  },
+  {
+   "id": "d18",
+   "prompt": "Which products have we never sold?",
+   "tool": "answer_business_question",
+   "args": {
+    "question": "unsold_products"
+   },
+   "widget": null,
+   "readOnly": true
+  },
+  {
+   "id": "d19",
+   "prompt": "Can a customer return an opened item?",
+   "tool": "search_sales_policy",
+   "args": {},
+   "widget": null,
+   "readOnly": true
+  },
+  {
+   "id": "d20",
+   "prompt": "Do our monthly sales review.",
+   "tool": "show_sales_dashboard",
+   "args": {
+    "focus": "overview"
+   },
+   "widget": "dashboard",
+   "readOnly": true
+  }
+ ]
+}
