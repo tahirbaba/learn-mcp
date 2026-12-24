@@ -144,7 +144,8 @@ describe.skipIf(!hasTestDb)("events", () => {
     const first = (await callTool("list_recent_events", { name: "order.created", limit: 2 }, tokenA)).structuredContent as Recent;
     expect(first.events).toHaveLength(2);
     expect(BigInt(first.events[0]!.seq) > BigInt(first.events[1]!.seq)).toBe(true);
-    const none = (await callTool("list_recent_events", { after: first.newest_seq }, tokenA)).structuredContent as Recent;
+    // Same filter: an unfiltered call could see a newer sales.threshold_reached event.
+    const none = (await callTool("list_recent_events", { name: "order.created", after: first.newest_seq }, tokenA)).structuredContent as Recent;
     expect(none.events).toEqual([]);
   });
 
