@@ -1,0 +1,117 @@
+# Step 18: CI/CD for the sales server.
+#   every push or PR that touches the step  -> architecture check, typecheck, retrieval eval, tests
+#   a push to main                          -> build and deploy STAGING (cf build --mode staging,
+#                                              then cf deploy --prebuilt), then the step 17 tool-
+#                                              choice eval against staging, which fails the run
+#                                              if the pass rate drops below the baseline
+#   then, after a person approves           -> build and deploy PRODUCTION
+# The approval is the GitHub environment "production" with a required reviewer (repo
+# Settings > Environments). Deploy jobs need the repo secrets CLOUDFLARE_API_TOKEN and
+# CLOUDFLARE_ACCOUNT_ID; the eval needs ANTHROPIC_API_KEY and EVAL_MCP_TOKEN (a staging
+# test user's token). Without them those jobs are skipped, so the test job still runs.
+name: step-18 CI/CD
+on:
+  push:
+    paths: ["step-18-deploy-and-test/**", ".github/workflows/step-18-cicd.yml"]
+  pull_request:
+    paths: ["step-18-deploy-and-test/**", ".github/workflows/step-18-cicd.yml"]
+defaults:
+  run:
+    working-directory: step-18-deploy-and-test
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://neon_like_owner:ownerpw@localhost:5432/step6_owner_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      # Like Neon, the tests' owner is not a superuser (a superuser would bypass row-level
+      # security). pgvector isn't marked trusted in this image, so mark it, as Neon does.
+      - name: Create the Neon-like owner and test database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          docker exec ${{ job.services.postgres.id }} sh -c 'f=$(ls /usr/share/postgresql/*/extension/vector.control); sed -i "/^trusted/d" "$f"; echo "trusted = true" >> "$f"'
+          psql -h localhost -U postgres -c "CREATE ROLE neon_like_owner LOGIN PASSWORD 'ownerpw' CREATEROLE CREATEDB"
+          psql -h localhost -U postgres -c "CREATE DATABASE step6_owner_test OWNER neon_like_owner"
+      - run: npm ci
+      - run: bash scripts/check-architecture.sh
+      - run: npm run typecheck
+      - run: npm run eval:retrieval
+      - run: npm run build:widgets
+      - run: npx vitest run
+
+  staging:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - name: Skip if Cloudflare secrets are not set
+        id: gate
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "No CLOUDFLARE_API_TOKEN secret: staging deploy skipped."
+          elif grep -q 'authDb: "",' environments.ts; then echo "Staging IDs not filled in environments.ts: staging deploy skipped."
+          else echo "go=1" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.gate.outputs.go == '1'
+        run: npm ci
+      - if: steps.gate.outputs.go == '1'
+        run: npm run build:widgets && npx cf build --mode staging
+      - if: steps.gate.outputs.go == '1'
+        run: npx cf deploy --prebuilt --mode staging
+      - name: Tool-choice eval against staging (blocks the release if it drops)
+        if: steps.gate.outputs.go == '1' && env.ANTHROPIC_API_KEY != ''
+        env:
+          EVAL_MCP_TOKEN: ${{ secrets.EVAL_MCP_TOKEN }}
+          EVAL_MCP_URL: https://learn-mcp-step-18-staging.muhammadtahirhasnidev.workers.dev/mcp
+        run: node scripts/evals.ts choice
+
+  production:
+    needs: staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # The required reviewer on this environment is the manual approval.
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - name: Skip if Cloudflare secrets are not set
+        id: gate
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "No CLOUDFLARE_API_TOKEN secret, production deploy skipped."; fi
+      - if: steps.gate.outputs.go == '1'
+        run: npm ci
+      - if: steps.gate.outputs.go == '1'
+        run: npm run build:widgets && npx cf build
+      - if: steps.gate.outputs.go == '1'
+        run: npx cf deploy --prebuilt
