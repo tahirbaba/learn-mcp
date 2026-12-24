@@ -1,0 +1,236 @@
+{
+ "description": "Step 21: 25 prompts from a Stockroom Inventory company's managers and staff, each with the tool the model should choose, the arguments that must match (a subset: other arguments may differ), and the widget the result should show. readOnly marks the prompts that are safe to run for real through the MCP connector.",
+ "prompts": [
+  {
+   "id": "p01",
+   "prompt": "How is my stock looking?",
+   "tool": "show_inventory_dashboard",
+   "args": {},
+   "widget": "dashboard",
+   "readOnly": true
+  },
+  {
+   "id": "p02",
+   "prompt": "Give me an overview of the stockroom before our weekly meeting.",
+   "tool": "show_inventory_dashboard",
+   "args": {},
+   "widget": "dashboard",
+   "readOnly": true
+  },
+  {
+   "id": "p03",
+   "prompt": "Show me our stock levels.",
+   "tool": "list_stock",
+   "args": {},
+   "widget": "stock-table",
+   "readOnly": true
+  },
+  {
+   "id": "p04",
+   "prompt": "Which products are running low?",
+   "tool": "list_stock",
+   "args": {
+    "only_low": true
+   },
+   "widget": "stock-table",
+   "readOnly": true
+  },
+  {
+   "id": "p05",
+   "prompt": "How much basmati rice do we have?",
+   "tool": "list_stock",
+   "args": {},
+   "widget": "stock-table",
+   "readOnly": true
+  },
+  {
+   "id": "p06",
+   "prompt": "Why did the green tea stock drop? Show me SKU TEA-GRN-500.",
+   "tool": "get_product",
+   "args": {
+    "sku": "TEA-GRN-500"
+   },
+   "widget": null,
+   "readOnly": true
+  },
+  {
+   "id": "p07",
+   "prompt": "Who are our suppliers and how long do they take to deliver?",
+   "tool": "list_suppliers",
+   "args": {},
+   "widget": null,
+   "readOnly": true
+  },
+  {
+   "id": "p08",
+   "prompt": "What are Sindh Oils' payment terms?",
+   "tool": "list_suppliers",
+   "args": {},
+   "widget": null,
+   "readOnly": true
+  },
+  {
+   "id": "p09",
+   "prompt": "What should I reorder this week?",
+   "tool": "open_reorder_form",
+   "args": {},
+   "widget": "reorder-form",
+   "readOnly": true
+  },
+  {
+   "id": "p10",
+   "prompt": "Let me restock the low items.",
+   "tool": "open_reorder_form",
+   "args": {},
+   "widget": "reorder-form",
+   "readOnly": true
+  },
+  {
+   "id": "p11",
+   "prompt": "Which purchase orders are waiting for approval?",
+   "tool": "list_purchase_orders",
+   "args": {
+    "status": "awaiting_approval"
+   },
+   "widget": null,
+   "readOnly": true
+  },
+  {
+   "id": "p12",
+   "prompt": "What's on order right now?",
+   "tool": "list_purchase_orders",
+   "args": {
+    "status": "approved"
+   },
+   "widget": null,
+   "readOnly": true
+  },
+  {
+   "id": "p13",
+   "prompt": "Show me PO-0003.",
+   "tool": "get_purchase_order",
+   "args": {
+    "po_ref": "PO-0003"
+   },
+   "widget": "po-card",
+   "readOnly": true
+  },
+  {
+   "id": "p14",
+   "prompt": "What is our approval threshold for purchase orders?",
+   "tool": "get_company_settings",
+   "args": {},
+   "widget": null,
+   "readOnly": true
+  },
+  {
+   "id": "p15",
+   "prompt": "What are our company's reorder rules?",
+   "tool": "get_company_playbook",
+   "args": {},
+   "widget": null,
+   "readOnly": true
+  },
+  {
+   "id": "p16",
+   "prompt": "What's in my draft purchase order?",
+   "tool": "view_po_draft",
+   "args": {},
+   "widget": null,
+   "readOnly": true
+  },
+  {
+   "id": "p17",
+   "prompt": "Who works in my company?",
+   "tool": "list_company_members",
+   "args": {},
+   "widget": null,
+   "readOnly": true
+  },
+  {
+   "id": "p18",
+   "prompt": "We sold 12 packs of Banaspati Ghee (GHEE-1) today.",
+   "tool": "record_stock_movement",
+   "args": {
+    "sku": "GHEE-1",
+    "kind": "sale",
+    "quantity": 12
+   },
+   "widget": null,
+   "readOnly": false
+  },
+  {
+   "id": "p19",
+   "prompt": "I counted the shelf: 37 Black Tea 950g left (TEA-BLK-950).",
+   "tool": "record_stock_movement",
+   "args": {
+    "sku": "TEA-BLK-950",
+    "kind": "count",
+    "quantity": 37
+   },
+   "widget": null,
+   "readOnly": false
+  },
+  {
+   "id": "p20",
+   "prompt": "Order 100 packs of RICE-BAS-5 from Indus Grain Traders.",
+   "tool": "create_purchase_order",
+   "args": {
+    "supplier": "Indus Grain Traders"
+   },
+   "widget": "po-card",
+   "readOnly": false
+  },
+  {
+   "id": "p21",
+   "prompt": "Approve PO-0004.",
+   "tool": "approve_purchase_order",
+   "args": {
+    "po_ref": "PO-0004"
+   },
+   "widget": "po-card",
+   "readOnly": false
+  },
+  {
+   "id": "p22",
+   "prompt": "The delivery for PO-0002 arrived in full.",
+   "tool": "receive_purchase_order",
+   "args": {
+    "po_ref": "PO-0002"
+   },
+   "widget": "po-card",
+   "readOnly": false
+  },
+  {
+   "id": "p23",
+   "prompt": "Cancel PO-0005, the supplier has no stock.",
+   "tool": "cancel_purchase_order",
+   "args": {
+    "po_ref": "PO-0005"
+   },
+   "widget": null,
+   "readOnly": false
+  },
+  {
+   "id": "p24",
+   "prompt": "Add 20 Canola Oil 5L (OIL-CAN-5) to my draft order for Sindh Oils.",
+   "tool": "add_to_po_draft",
+   "args": {
+    "supplier": "Sindh Oils Ltd"
+   },
+   "widget": null,
+   "readOnly": false
+  },
+  {
+   "id": "p25",
+   "prompt": "Add a new supplier: Quetta Dry Fruits, 9 days lead time.",
+   "tool": "add_supplier",
+   "args": {
+    "name": "Quetta Dry Fruits",
+    "lead_time_days": 9
+   },
+   "widget": null,
+   "readOnly": false
+  }
+ ]
+}
